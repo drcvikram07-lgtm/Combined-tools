@@ -1,0 +1,104 @@
+Query: ameloblastoma histology
+Total iusc elements: 35
+Parsed: 25
+
+[1] Title: Dental Image
+    Page: https://animalia-life.club/qa/pictures/plexiform-ameloblastoma-histology
+    Image: https://www.researchgate.net/publication/282584901/figure/fig1/AS:613911455879202@1523379305755/Histopathology-of-ameloblastoma-A-The-follicular-pattern-with-islands-of-odontogenic_Q320.jpg
+
+[2] Title: ameloblastoma conventional solid histologic multicystic concepts management clinical radiographic follicular connective imaging reconstructed tomographic subtypes histological odontogenic
+    Page: https://www.researchgate.net/figure/Clinicohistological-types-of-ameloblastoma-Clinical-histologic-and-radiographic_tbl1_313185946
+    Image: https://www.researchgate.net/profile/Akinshipo-Abdul-Warith/publication/313185946/figure/fig1/AS:664123398422530@1535350765472/Solid-Multicystic-Conventional-ameloblastoma-a-Follicular-ameloblastoma-connective_Q320.jpg
+
+[3] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamagliocca08.jpg
+
+[4] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamcleanholden02.jpg
+
+[5] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.researchgate.net/publication/282584901/figure/fig1/AS:613911455879202@1523379305755/Histopathology-of-ameloblastoma-A-The-follicular-pattern-with-islands-of-odontogenic.png
+
+[6] Title: Dental Image
+    Page: https://ar.inspiredpencil.com/pictures-2023/peripheral-ameloblastoma-histology-diagram
+    Image: https://onlinelibrary.wiley.com/cms/asset/208b0b1d-5a3e-40b9-9aff-3546c7ff61ff/odi12646-fig-0003-m.png
+
+[7] Title: ameloblastoma histology source
+    Page: https://healthjade.net/ameloblastoma/
+    Image: https://healthjade.com/wp-content/uploads/2018/04/ameloblastoma-histology.jpg
+
+[8] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamagliocca25.jpg
+
+[9] Title: Dental Image
+    Page: https://animalia-life.club/qa/pictures/plexiform-ameloblastoma-histology
+    Image: https://www.researchgate.net/publication/303852407/figure/fig2/AS:962735038812162@1606545328098/Histologic-patterns-in-solid-multicystic-ameloblastoma-a-Plexiform-ameloblastoma.jpg
+
+[10] Title: Dental Image
+    Page: https://medizzy.com/feed/1441955
+    Image: https://cdn.medizzy.com/V9WtZIXhER1lYALNNoPTSvJJnzo=/680x453/img/posts/f60f00c3-de70-4685-8f00-c3de70d68593
+
+[11] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.researchgate.net/publication/50375612/figure/fig1/AS:276498591305738@1442933809846/Hematoxylin-and-eosin-HE-staining-of-ameloblastoma-A-islands-and-cords-of.png
+
+[12] Title: ameloblastoma histology histologic multicystic granular
+    Page: https://healthjade.net/ameloblastoma/
+    Image: https://healthjade.com/wp-content/uploads/2018/04/ameloblastoma-histology-1.jpg
+
+[13] Title: ameloblastoma histology ct radiology healthjade
+    Page: https://healthjade.com/ameloblastoma/
+    Image: https://healthjade.com/wp-content/uploads/2018/04/ameloblastoma-histology-3-1024x449.jpg
+
+[14] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandiblemaxillawhoMagliocca6.jpg
+
+[15] Title: Dental Image
+    Page: https://fity.club/lists/suggestions/peripheral-ameloblastoma-histology/
+    Image: https://iv.iiarjournals.org/content/invivo/34/5/2249/F3.large.jpg
+
+[16] Title: Dental Image
+    Page: https://animalia-life.club/qa/pictures/plexiform-ameloblastoma-histology
+    Image: https://www.researchgate.net/publication/348705010/figure/fig1/AS:983074124865541@1611394544690/Plexiform-ameloblastoma-presented-by-mandibular-mass-52-M-Cytological-images-PAP.jpg
+
+[17] Title: Dental Image
+    Page: https://ar.inspiredpencil.com/pictures-2023/peripheral-ameloblastoma-histology-diagram
+    Image: https://www.researchgate.net/publication/322867575/figure/fig1/AS:960138177441798@1605926188842/Histologic-features-of-ameloblastomas-analyzed-in-this-study-a-Follicular-ameloblastoma.gif
+
+[18] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamagliocca06.jpg
+
+[19] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamagliocca18.jpg
+
+[20] Title: Dental Image
+    Page: https://fity.club/lists/2025/histologia-do-ameloblastoma/
+    Image: https://www.researchgate.net/profile/Aviral_Verma5/publication/276733747/figure/fig1/AS:390548939657217@1470125531614/Histopathology-showing-follicular-ameloblastoma-multilocular.png
+
+[21] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandiblemaxillawhoMagliocca1b.jpg
+
+[22] Title: Dental Image
+    Page: https://www.animalia-life.club/qa/pictures/peripheral-ameloblastoma-histology.html
+    Image: https://www.pathologyoutlines.com/imgau/mandibleameloblastomamaglioccaNEW07.jpg
+
+[23] Title: ameloblastoma histology radiology solid figure histologic
+    Page: https://healthjade.net/ameloblastoma/
+    Image: https://healthjade.com/wp-content/uploads/2018/04/ameloblastoma-histology-2.jpg
+
+[24] Title: Dental Image
+    Page: https://ar.inspiredpencil.com/pictures-2023/peripheral-ameloblastoma-histology-diagram
+    Image: https://d3cyex60hhnlth.cloudfront.net/fit-in/650x650/filters:format(webp)/case/detail_images/c1089_detail.jpg
+
+[25] Title: Dental Image
+    Page: https://animalia-life.club/qa/pictures/plexiform-ameloblastoma-histology
+    Image: https://medicoapps.org/wp-content/uploads/2019/07/med_plexiform.jpg
+

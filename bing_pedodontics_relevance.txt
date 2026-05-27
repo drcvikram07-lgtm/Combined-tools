@@ -1,0 +1,9 @@
+Raw Query: pedodontics
+Search Query: pedodontics dental clinical
+Total iusc elements: 1
+Parsed: 1
+
+[1] Title: 【令和6年/2024年度診療報酬改定】重症度、医療・看護必要度の該当患者割合の改定を解説！（急性期一般入院料1とA項目を中心に） - YouTube
+    Page: https://www.youtube.com/watch?v=Wgcqv7wIaxs
+    Image: https://i.ytimg.com/vi/Wgcqv7wIaxs/maxresdefault.jpg
+

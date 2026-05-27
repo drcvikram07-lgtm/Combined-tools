@@ -1,0 +1,3705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Manuscriptum — Medical & Dental Manuscript Drafter</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Primary CDN: cdnjs. Fallback CDN: jsdelivr. We attach onerror to swap if the primary fails. -->
+<script>
+function loadScript(src, fallback) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve(src);
+    s.onerror = () => {
+      console.warn('Primary CDN failed:', src, '— trying fallback:', fallback);
+      const f = document.createElement('script');
+      f.src = fallback;
+      f.onload = () => resolve(fallback);
+      f.onerror = () => reject(new Error('Both CDNs failed for ' + src));
+      document.head.appendChild(f);
+    };
+    document.head.appendChild(s);
+  });
+}
+
+// Track library load status
+window.__libStatus = { docx: false, FileSaver: false, mammoth: false, Chart: false };
+
+(async () => {
+  try {
+    await loadScript(
+      'https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.js',
+      'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js'
+    );
+    window.__libStatus.docx = typeof docx !== 'undefined';
+  } catch (e) { console.error('docx failed:', e); }
+
+  try {
+    await loadScript(
+      'https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js',
+      'https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js'
+    );
+    window.__libStatus.FileSaver = typeof saveAs !== 'undefined';
+  } catch (e) { console.error('FileSaver failed:', e); }
+
+  try {
+    await loadScript(
+      'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+      'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js'
+    );
+    window.__libStatus.mammoth = typeof mammoth !== 'undefined';
+  } catch (e) { console.error('mammoth failed:', e); }
+
+  try {
+    await loadScript(
+      'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js'
+    );
+    window.__libStatus.Chart = typeof Chart !== 'undefined';
+  } catch (e) { console.error('Chart.js failed:', e); }
+
+  // Notify the page
+  window.dispatchEvent(new CustomEvent('libsReady', { detail: window.__libStatus }));
+})();
+</script>
+
+<style>
+:root {
+  --ink: #0f1115;
+  --paper: #f5f1e8;
+  --paper-dark: #ebe5d4;
+  --rule: #1a1d24;
+  --accent: #a8331c;
+  --accent-dark: #7d2615;
+  --muted: #5a5247;
+  --soft: #d4cdb8;
+  --warn: #b8862a;
+  --good: #2d6a3e;
+  --shadow: 0 1px 0 rgba(15,17,21,0.04), 0 8px 24px rgba(15,17,21,0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter Tight', -apple-system, sans-serif;
+  background: var(--paper); color: var(--ink);
+  min-height: 100vh; line-height: 1.5;
+  background-image:
+    radial-gradient(circle at 15% 30%, rgba(168, 51, 28, 0.04) 0%, transparent 35%),
+    radial-gradient(circle at 85% 70%, rgba(125, 38, 21, 0.03) 0%, transparent 40%);
+}
+
+.masthead { border-bottom: 3px double var(--rule); padding: 28px 40px 22px; background: var(--paper); }
+.masthead-top {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--soft);
+}
+.masthead h1 {
+  font-family: 'Fraunces', serif; font-weight: 700;
+  font-size: clamp(48px, 7vw, 88px); line-height: 0.95;
+  letter-spacing: -0.03em; margin-bottom: 8px;
+  font-variation-settings: "opsz" 144;
+}
+.masthead h1 .accent { font-style: italic; color: var(--accent); font-weight: 500; }
+.tagline {
+  font-family: 'Fraunces', serif; font-style: italic;
+  font-size: 17px; color: var(--muted); max-width: 620px; margin-top: 4px;
+}
+.version-badge {
+  display: inline-block; font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.1em; padding: 3px 8px;
+  background: var(--accent); color: var(--paper); border-radius: 2px;
+  margin-left: 12px; vertical-align: middle;
+}
+
+.container { max-width: 1180px; margin: 0 auto; padding: 36px 40px 80px; }
+.section { margin-bottom: 36px; background: #fdfaf2; border: 1px solid var(--soft); border-radius: 6px; padding: 28px 32px; box-shadow: var(--shadow); }
+.section-label {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent);
+  margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+}
+.section-label::before { content: ""; width: 24px; height: 1px; background: var(--accent); }
+.section h2 {
+  font-family: 'Fraunces', serif; font-size: 28px; font-weight: 600;
+  letter-spacing: -0.015em; margin-bottom: 4px; line-height: 1.15;
+}
+.section-sub { font-family: 'Fraunces', serif; font-style: italic; font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.field { display: flex; flex-direction: column; }
+.field.full { grid-column: 1 / -1; }
+
+label {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 6px; font-weight: 500;
+}
+label .req { color: var(--accent); }
+
+select, input[type="text"], input[type="password"], textarea {
+  font-family: 'Inter Tight', sans-serif; font-size: 15px;
+  padding: 11px 14px; background: var(--paper);
+  border: 1px solid var(--soft); border-radius: 4px; color: var(--ink);
+  transition: border-color 0.15s, background 0.15s; width: 100%;
+}
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); background: #fff; }
+textarea { min-height: 80px; resize: vertical; }
+
+.hint { font-family: 'Fraunces', serif; font-style: italic; font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+.checkbox-group {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  padding: 12px 14px; background: var(--paper);
+  border: 1px solid var(--soft); border-radius: 4px;
+}
+.checkbox-item { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.checkbox-item input { width: auto; cursor: pointer; }
+
+.drop-zone {
+  border: 2px dashed var(--soft); border-radius: 4px;
+  padding: 28px; text-align: center; background: var(--paper);
+  cursor: pointer; transition: all 0.15s;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: #fff; }
+.drop-zone-icon { font-family: 'Fraunces', serif; font-size: 28px; color: var(--accent); margin-bottom: 4px; font-style: italic; }
+.drop-zone-text { font-size: 14px; font-weight: 500; }
+.drop-zone-sub { font-family: 'Fraunces', serif; font-style: italic; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+.file-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.file-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: var(--paper);
+  border: 1px solid var(--soft); border-radius: 3px;
+  font-size: 13px; font-family: 'JetBrains Mono', monospace;
+}
+.file-item .file-name { display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-item .file-name::before { content: "▸"; color: var(--accent); flex-shrink: 0; }
+.file-item button { background: none; border: none; color: var(--muted); cursor: pointer; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 6px; }
+.file-item button:hover { color: var(--accent); }
+
+.api-key-row { display: flex; gap: 10px; align-items: end; }
+.api-key-row .field { flex: 1; }
+.api-key-row .key-status {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  padding: 11px 14px; border-radius: 4px; background: var(--paper);
+  border: 1px solid var(--soft); white-space: nowrap;
+}
+.key-status.ok { color: var(--good); border-color: var(--good); }
+.key-status.missing { color: var(--accent); }
+
+.cta-wrap { text-align: center; margin: 8px 0 20px; }
+.btn-generate {
+  font-family: 'Fraunces', serif; font-weight: 600; font-size: 22px;
+  padding: 16px 56px; background: var(--ink); color: var(--paper);
+  border: none; border-radius: 4px; cursor: pointer;
+  letter-spacing: -0.01em; transition: all 0.2s;
+  font-variation-settings: "opsz" 144;
+}
+.btn-generate:hover:not(:disabled) {
+  background: var(--accent); transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(168, 51, 28, 0.3);
+}
+.btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-generate .arrow { font-style: italic; display: inline-block; margin-left: 8px; transition: transform 0.2s; }
+.btn-generate:hover:not(:disabled) .arrow { transform: translateX(4px); }
+
+.status-panel {
+  background: var(--ink); color: var(--paper);
+  padding: 18px 22px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  margin: 20px 0; max-height: 320px; overflow-y: auto; display: none;
+}
+.status-panel.active { display: block; }
+.status-line { padding: 3px 0; display: flex; gap: 10px; }
+.status-line .ts { color: var(--warn); opacity: 0.8; }
+.status-line.success { color: #7ec995; }
+.status-line.error { color: #ff9b8a; }
+.status-line.warn { color: #ffd17a; }
+
+.output-section {
+  display: none; background: #fffdf6;
+  border: 1px solid var(--soft); border-radius: 6px;
+  padding: 36px 44px; margin-top: 32px; box-shadow: var(--shadow);
+}
+.output-section.active { display: block; }
+.output-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--soft);
+  flex-wrap: wrap; gap: 12px;
+}
+.output-toolbar h3 { font-family: 'Fraunces', serif; font-style: italic; font-size: 26px; color: var(--accent); font-weight: 500; }
+.output-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-secondary {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 10px 16px; background: var(--paper); color: var(--ink);
+  border: 1px solid var(--ink); border-radius: 3px;
+  cursor: pointer; transition: all 0.15s; font-weight: 500;
+}
+.btn-secondary:hover { background: var(--ink); color: var(--paper); }
+.btn-secondary.primary { background: var(--accent); color: var(--paper); border-color: var(--accent); }
+.btn-secondary.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+.output-content {
+  font-family: 'Fraunces', serif; font-size: 16px;
+  line-height: 1.8; color: var(--ink);
+  max-height: 70vh; overflow-y: auto; padding-right: 8px;
+}
+.output-content h1, .output-content h2, .output-content h3, .output-content h4 {
+  font-family: 'Fraunces', serif; margin-top: 1.4em; margin-bottom: 0.5em; font-weight: 700;
+}
+.output-content h1 { font-size: 24px; }
+.output-content h2 { font-size: 20px; }
+.output-content h3 { font-size: 17px; }
+.output-content p { margin-bottom: 0.9em; text-align: justify; }
+.output-content strong { font-weight: 700; }
+.output-content em { font-style: italic; }
+.output-content table {
+  border-collapse: collapse; margin: 1.2em 0;
+  font-family: 'Inter Tight', sans-serif; font-size: 14px; width: 100%;
+}
+.output-content th, .output-content td { border: 1px solid #999; padding: 8px 12px; text-align: left; }
+.output-content th { background: #d9e2f3; font-weight: 600; font-family: 'Inter Tight', sans-serif; }
+.output-content .fig-preview { margin: 1.2em 0; padding: 14px; background: var(--paper); border: 1px solid var(--soft); border-radius: 4px; }
+.output-content .fig-preview img, .output-content .fig-preview svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.output-content .fig-caption { font-family: 'Fraunces', serif; font-size: 14px; text-align: left; margin-top: 8px; color: var(--muted); }
+.output-content .fig-caption strong { color: var(--ink); }
+.output-content .fig-placeholder { margin: 1.2em 0; padding: 18px; background: #fff5e6; border: 2px dashed var(--warn); border-radius: 4px; font-family: 'Fraunces', serif; font-style: italic; color: var(--ink); font-size: 14px; }
+.output-content .fig-placeholder::before {
+  content: "📷 PLACEHOLDER — INSERT YOUR IMAGE HERE";
+  display: block; font-family: 'JetBrains Mono', monospace; font-style: normal;
+  font-size: 10px; letter-spacing: 0.1em; color: var(--warn); margin-bottom: 6px; font-weight: 600;
+}
+
+/* Reference verification badges */
+.ref-badge {
+  display: inline-block; font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 2px 6px; border-radius: 2px;
+  margin-left: 4px; vertical-align: middle;
+}
+
+/* Project register table */
+.register-row {
+  display: grid;
+  grid-template-columns: 0.9fr 1.4fr 0.9fr 0.9fr 1.1fr 1.1fr auto;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--soft);
+  font-size: 13px;
+  align-items: center;
+  background: #fdfaf2;
+}
+.register-row.header {
+  background: var(--paper-dark);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.register-row:not(.header):hover { background: var(--paper); }
+.register-row .col-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.register-row .mini-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid var(--soft);
+  border-radius: 2px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.register-row .mini-btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.register-row .mini-btn.danger { color: var(--accent); border-color: var(--accent); }
+.register-row .mini-btn.danger:hover { background: var(--accent); color: var(--paper); }
+.register-row .status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--soft);
+  color: var(--ink);
+}
+.register-row .status-pill.draft { background: #d9e2f3; }
+.register-row .status-pill.done { background: #d4edda; }
+.register-row .status-pill.hold { background: #fff5e6; color: var(--warn); }
+.register-row .status-pill.dead { background: #ffe0db; color: var(--accent); }
+.register-row .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-register {
+  padding: 30px 20px; text-align: center;
+  font-family: 'Fraunces', serif; font-style: italic;
+  color: var(--muted); font-size: 14px;
+}
+
+/* Payment amount cells */
+.register-row .money { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.register-row .money .pending { color: var(--accent); font-weight: 600; }
+.register-row .money .paid { color: var(--good); }
+.register-row .money .total { color: var(--ink); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(15, 17, 21, 0.55);
+  z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal-box {
+  background: var(--paper); max-width: 620px; width: 100%;
+  max-height: 86vh; overflow-y: auto;
+  border-radius: 6px; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  border: 1px solid var(--soft);
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 24px; border-bottom: 1px solid var(--soft);
+}
+.modal-header h3 {
+  font-family: 'Fraunces', serif; font-size: 22px;
+  font-weight: 600; color: var(--ink); letter-spacing: -0.01em;
+}
+.modal-close {
+  background: none; border: none; font-size: 28px; line-height: 1;
+  cursor: pointer; color: var(--muted); padding: 0 4px;
+}
+.modal-close:hover { color: var(--accent); }
+#paymentModalBody { padding: 24px; }
+.payment-summary {
+  background: var(--paper-dark); padding: 14px 18px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  margin-bottom: 18px;
+}
+.payment-summary .row { display: flex; justify-content: space-between; padding: 3px 0; }
+.payment-summary .row.pending b { color: var(--accent); }
+.payment-summary .row.paid b { color: var(--good); }
+.payment-history {
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--soft);
+}
+.payment-history h4 {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+  margin-bottom: 10px; font-weight: 500;
+}
+.payment-log-row {
+  display: grid; grid-template-columns: auto 1fr auto auto;
+  gap: 10px; padding: 6px 0; font-size: 13px;
+  border-bottom: 1px dashed var(--soft); align-items: center;
+}
+.payment-log-row:last-child { border-bottom: none; }
+.payment-log-row .amount { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--good); text-align: right; }
+.payment-log-row .date { font-family: 'JetBrains Mono', monospace; color: var(--muted); font-size: 11px; }
+.payment-log-row button {
+  background: none; border: none; color: var(--accent);
+  cursor: pointer; font-size: 11px; padding: 2px 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+@media (max-width: 720px) {
+  .register-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .register-row.header { display: none; }
+}
+
+.ref-badge.verified { background: var(--good); color: white; }
+.ref-badge.unverified { background: var(--warn); color: white; }
+.ref-badge.failed { background: var(--accent); color: white; }
+
+.footer-note {
+  margin-top: 60px; padding-top: 22px;
+  border-top: 1px solid var(--soft); text-align: center;
+  font-family: 'Fraunces', serif; font-style: italic;
+  font-size: 13px; color: var(--muted);
+}
+
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(245, 241, 232, 0.3);
+  border-top-color: var(--paper); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 8px; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#hiddenChartCanvas { position: absolute; left: -9999px; top: 0; }
+
+@media (max-width: 720px) {
+  .masthead { padding: 22px 22px 18px; }
+  .container { padding: 24px 18px 60px; }
+  .section { padding: 20px 18px; }
+  .field-grid, .field-grid-3 { grid-template-columns: 1fr; gap: 16px; }
+  .output-section { padding: 24px 22px; }
+  .api-key-row { flex-direction: column; }
+  .api-key-row .key-status { width: 100%; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-top">
+    <span>vol. 1 · iss. 3 · est. 2026</span>
+    <span id="dateline"></span>
+  </div>
+  <h1>Manuscript<span class="accent">um</span><span class="version-badge">v4.0 — custom instructions</span></h1>
+  <p class="tagline">Medical & dental manuscript drafter — with web-grounded references, PRISMA protocol enforcement, double-spaced Times New Roman output.</p>
+</header>
+
+<div class="container">
+
+  <section class="section" id="projectTrackerSection">
+    <div class="section-label">§ 00 — Project register</div>
+    <h2>Your manuscript orders</h2>
+    <p class="section-sub">Each entry is permanent. Fill the form below and click "Register new entry" — that creates a saved record. Entries don't overwrite each other.</p>
+
+    <!-- Client / order details form (input only, doesn't represent any saved entry) -->
+    <div class="field-grid">
+      <div class="field">
+        <label for="clientName">Client name</label>
+        <input type="text" id="clientName" placeholder="e.g., Dr. Anjali Sharma / Anonymous-04" />
+      </div>
+      <div class="field">
+        <label for="deadline">Deadline</label>
+        <input type="text" id="deadline" placeholder="e.g., 2026-06-15" />
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status">
+          <option value="Inquiry">Inquiry — initial discussion</option>
+          <option value="Confirmed" selected>Confirmed — work to begin</option>
+          <option value="Drafting">Drafting — in progress</option>
+          <option value="Draft delivered">Draft delivered — awaiting client review</option>
+          <option value="Revisions">Revisions — client revisions in progress</option>
+          <option value="Submitted">Submitted — to journal</option>
+          <option value="Under review">Under review — with journal</option>
+          <option value="Revisions requested">Revisions requested — reviewer comments received</option>
+          <option value="Accepted">Accepted — congratulations</option>
+          <option value="Rejected">Rejected — needs new submission</option>
+          <option value="Closed">Closed / Delivered</option>
+          <option value="On hold">On hold</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="totalCost">Total cost (₹)</label>
+        <input type="number" id="totalCost" placeholder="e.g., 5000" min="0" step="any" oninput="updatePendingDisplay()" />
+      </div>
+      <div class="field">
+        <label for="advancePaid">Advance paid (₹)</label>
+        <input type="number" id="advancePaid" placeholder="e.g., 2000" min="0" step="any" oninput="updatePendingDisplay()" />
+      </div>
+      <div class="field">
+        <label for="pendingAmount">Pending (₹) — auto</label>
+        <input type="text" id="pendingAmount" readonly placeholder="0" style="background: var(--paper-dark); cursor: not-allowed;" />
+      </div>
+      <div class="field">
+        <label for="paymentStatus">Payment status</label>
+        <select id="paymentStatus">
+          <option value="Unpaid" selected>Unpaid — no money received yet</option>
+          <option value="Advance paid">Advance paid — partial only</option>
+          <option value="Partially paid">Partially paid — multiple installments received</option>
+          <option value="Fully paid">Fully paid — settled</option>
+          <option value="Refunded">Refunded</option>
+          <option value="Bad debt">Bad debt — written off</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="projectNotes">Notes</label>
+        <textarea id="projectNotes" placeholder="Any client preferences, special instructions, communication log, etc..."></textarea>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; align-items: center;">
+      <button class="btn-secondary primary" type="button" onclick="registerNewEntry()">+ Register new entry</button>
+      <button class="btn-secondary" type="button" onclick="resetForm()">Reset form</button>
+      <button class="btn-secondary" type="button" onclick="toggleRegisterView()" id="toggleRegisterBtn">▾ Show saved entries</button>
+      <button class="btn-secondary" type="button" onclick="exportProjects()">⬇ Export all</button>
+      <button class="btn-secondary" type="button" onclick="document.getElementById('importProjectsInput').click()">⬆ Import</button>
+      <input type="file" id="importProjectsInput" accept=".json" style="display:none" onchange="importProjects(event)" />
+      <label class="checkbox-item" style="margin-left: auto; padding: 8px 12px; background: var(--paper); border: 1px solid var(--soft); border-radius: 4px;">
+        <input type="checkbox" id="autoBackupToggle" /> Auto-backup to Downloads on every change
+      </label>
+    </div>
+    <p class="hint" id="backupHint" style="margin-top: 10px;">📁 Tip: install Google Drive Desktop and set it to sync your Downloads folder — then auto-backups land in your Google Drive automatically.</p>
+    <p class="hint" style="margin-top: 4px;">📄 Receipts auto-download as PNG images when a payment becomes fully settled. <a href="#" onclick="setBusinessName(); return false;" style="color: var(--accent); text-decoration: underline;">Edit business name on receipts</a></p>
+
+    <!-- Saved entries register (table view, collapsible) -->
+    <div id="registerView" style="display: none; margin-top: 22px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);">
+          Saved entries — <span id="entryCount">0</span> total &nbsp;·&nbsp;
+          Total billed ₹<span id="sumBilled">0</span> &nbsp;·&nbsp;
+          Total received ₹<span id="sumReceived">0</span> &nbsp;·&nbsp;
+          Total pending ₹<span id="sumPending" style="color: var(--accent);">0</span>
+        </div>
+        <input type="text" id="registerFilter" placeholder="Filter by name / status / date..." style="max-width: 280px; padding: 6px 10px; font-size: 13px;" oninput="renderRegister()" />
+      </div>
+      <div style="border: 1px solid var(--soft); border-radius: 4px; overflow: hidden;">
+        <div id="registerTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Payment modal -->
+  <div id="paymentModal" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="paymentModalTitle">Record a payment</h3>
+        <button class="modal-close" type="button" onclick="closePaymentModal()">×</button>
+      </div>
+      <div id="paymentModalBody"></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-label">§ 01 — Authentication</div>
+    <h2>Gemini API key</h2>
+    <p class="section-sub">Stored only in your browser. Never sent anywhere except directly to Google.</p>
+    <div class="api-key-row">
+      <div class="field">
+        <label for="apiKey">API key <span class="req">*</span></label>
+        <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" />
+        <p class="hint">Get a free key at aistudio.google.com/apikey</p>
+      </div>
+      <div class="key-status missing" id="keyStatus">no key</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 02 — Model selection</div>
+    <h2>Choose your Gemini models</h2>
+    <p class="section-sub">Pick the model that drafts the manuscript and the model that verifies references. Defaults are good for most cases.</p>
+    <div class="field-grid">
+      <div class="field">
+        <label for="draftModel">Drafting model <span class="req">*</span></label>
+        <select id="draftModel">
+          <optgroup label="Gemini 3.x — latest generation">
+            <option value="gemini-3.1-pro">Gemini 3.1 Pro — most capable, 2M context ($2/$12)</option>
+            <option value="gemini-3-pro">Gemini 3 Pro — stable flagship ($2/$12)</option>
+            <option value="gemini-3-flash">Gemini 3 Flash — mid-tier, free tier ($0.50/$3)</option>
+            <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite — budget, free tier ($0.25/$1.50)</option>
+          </optgroup>
+          <optgroup label="Gemini 2.5 — proven & cheaper">
+            <option value="gemini-2.5-pro" selected>Gemini 2.5 Pro — recommended balance ($1.25/$10)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash — fast, budget ($0.30/$2.50)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite — cheapest ($0.10/$0.40)</option>
+          </optgroup>
+        </select>
+        <p class="hint">For systematic reviews/meta-analyses, prefer 3.1 Pro or 2.5 Pro. For case reports/letters, Flash models are fine.</p>
+      </div>
+      <div class="field">
+        <label for="verifyModel">Verification model</label>
+        <select id="verifyModel">
+          <optgroup label="Gemini 3.x">
+            <option value="gemini-3.1-pro">Gemini 3.1 Pro — overkill but accurate ($2/$12)</option>
+            <option value="gemini-3-pro">Gemini 3 Pro ($2/$12)</option>
+            <option value="gemini-3-flash" selected>Gemini 3 Flash — recommended, free tier ($0.50/$3)</option>
+            <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite — cheapest ($0.25/$1.50)</option>
+          </optgroup>
+          <optgroup label="Gemini 2.5">
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro ($1.25/$10)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash ($0.30/$2.50)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite ($0.10/$0.40)</option>
+          </optgroup>
+        </select>
+        <p class="hint">Verification just searches web for each reference — a Flash model is sufficient and saves cost.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 03 — Configuration</div>
+    <h2>What are we drafting?</h2>
+    <p class="section-sub">Pick the type of paper and the department.</p>
+    <div class="field-grid">
+      <div class="field">
+        <label for="manuscriptType">Manuscript type <span class="req">*</span></label>
+        <select id="manuscriptType">
+          <option value="">— select —</option>
+          <optgroup label="Research articles">
+            <option value="Original Research Article">Original Research Article</option>
+            <option value="Cross-sectional Study">Cross-sectional Study</option>
+            <option value="Cohort Study">Cohort Study</option>
+            <option value="Case-Control Study">Case-Control Study</option>
+            <option value="Randomized Controlled Trial">Randomized Controlled Trial</option>
+            <option value="Diagnostic Accuracy Study">Diagnostic Accuracy Study</option>
+            <option value="Qualitative Research">Qualitative Research</option>
+          </optgroup>
+          <optgroup label="Reviews & syntheses">
+            <option value="Review Article">Review Article (general)</option>
+            <option value="Systematic Review">Systematic Review</option>
+            <option value="Meta-Analysis">Meta-Analysis</option>
+            <option value="Narrative Literature Review">Narrative Literature Review</option>
+            <option value="Scoping Review">Scoping Review</option>
+          </optgroup>
+          <optgroup label="Clinical reports">
+            <option value="Case Report">Case Report</option>
+            <option value="Case Series">Case Series</option>
+            <option value="Image in Medicine / Clinical Image">Image in Medicine / Clinical Image</option>
+            <option value="Pictorial Essay">Pictorial Essay</option>
+          </optgroup>
+          <optgroup label="Short forms">
+            <option value="Letter to the Editor">Letter to the Editor</option>
+            <option value="Editorial / Commentary">Editorial / Commentary</option>
+            <option value="Short Communication / Brief Report">Short Communication / Brief Report</option>
+            <option value="Technical Note">Technical Note</option>
+          </optgroup>
+          <optgroup label="Other">
+            <option value="Protocol Paper">Protocol Paper</option>
+            <option value="Audit / Quality Improvement Report">Audit / Quality Improvement Report</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label for="department">Department / specialty <span class="req">*</span></label>
+        <select id="department">
+          <option value="">— select —</option>
+          <optgroup label="Pre & Para-clinical (Medical)">
+            <option>Anatomy</option><option>Physiology</option><option>Biochemistry</option>
+            <option>Pathology</option><option>Microbiology</option><option>Pharmacology</option>
+            <option>Forensic Medicine & Toxicology</option><option>Community Medicine / PSM</option>
+          </optgroup>
+          <optgroup label="Medical specialties">
+            <option>General Medicine</option><option>Cardiology</option><option>Neurology</option>
+            <option>Nephrology</option><option>Gastroenterology & Hepatology</option>
+            <option>Pulmonology / Respiratory Medicine</option><option>Endocrinology</option>
+            <option>Hematology</option><option>Medical Oncology</option><option>Rheumatology</option>
+            <option>Infectious Diseases</option><option>Geriatrics</option>
+            <option>Dermatology, Venereology & Leprosy</option><option>Psychiatry</option>
+            <option>Pediatrics</option><option>Neonatology</option><option>Family Medicine</option>
+          </optgroup>
+          <optgroup label="Surgical specialties">
+            <option>General Surgery</option><option>Cardiothoracic & Vascular Surgery</option>
+            <option>Neurosurgery</option><option>Pediatric Surgery</option>
+            <option>Plastic & Reconstructive Surgery</option><option>Urology</option>
+            <option>Surgical Oncology</option><option>GI Surgery / HPB Surgery</option>
+            <option>Transplant Surgery</option><option>Orthopedics</option>
+            <option>Otorhinolaryngology (ENT)</option><option>Ophthalmology</option>
+            <option>Obstetrics & Gynaecology</option>
+          </optgroup>
+          <optgroup label="Diagnostic & support">
+            <option>Radiology / Imaging</option><option>Radiation Oncology</option>
+            <option>Nuclear Medicine</option><option>Transfusion Medicine / Blood Bank</option>
+            <option>Anesthesiology</option><option>Emergency Medicine</option>
+            <option>Critical Care Medicine</option><option>Physical Medicine & Rehabilitation</option>
+            <option>Palliative Medicine</option><option>Sports Medicine</option>
+          </optgroup>
+          <optgroup label="Dental specialties">
+            <option>Oral & Maxillofacial Surgery</option>
+            <option>Oral Medicine & Radiology</option>
+            <option>Oral & Maxillofacial Pathology & Microbiology</option>
+            <option>Periodontology</option>
+            <option>Prosthodontics, Crown & Bridge</option>
+            <option>Conservative Dentistry & Endodontics</option>
+            <option>Orthodontics & Dentofacial Orthopedics</option>
+            <option>Pedodontics & Preventive Dentistry</option>
+            <option>Public Health Dentistry</option>
+            <option>Dental Materials</option>
+            <option>Oral Implantology</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+    <div class="field-grid" style="margin-top: 18px;">
+      <div class="field">
+        <label for="targetLength">Target manuscript length</label>
+        <select id="targetLength">
+          <option value="auto" selected>Auto — let AI choose based on type</option>
+          <option value="1000">~1,000 words (very short — letter / image / brief)</option>
+          <option value="2000">~2,000 words (short — case report / mini-review / short comm.)</option>
+          <option value="3500">~3,500 words (standard — original research / focused review)</option>
+          <option value="5000">~5,000 words (full-length — review article / systematic review)</option>
+          <option value="7500">~7,500 words (extended — comprehensive review)</option>
+          <option value="10000">~10,000 words (long-form — major review / treatise)</option>
+        </select>
+        <p class="hint">Excludes title page, abstract, references, tables, and figure legends.</p>
+      </div>
+      <div class="field">
+        <label for="minReferences">Minimum references</label>
+        <select id="minReferences">
+          <option value="auto" selected>Auto — let AI choose based on type</option>
+          <option value="10">10+ references</option>
+          <option value="20">20+ references</option>
+          <option value="30">30+ references</option>
+          <option value="50">50+ references</option>
+          <option value="75">75+ references</option>
+          <option value="100">100+ references</option>
+        </select>
+        <p class="hint">Default ranges: case report 5-15 · original research 25-40 · review article 50-100 · systematic review 50-80.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 04 — Tables & figures</div>
+    <h2>Visual content</h2>
+    <p class="section-sub">Tables count + which figures to auto-generate.</p>
+    <div class="field-grid-3">
+      <div class="field">
+        <label for="tableCount">Number of tables</label>
+        <select id="tableCount">
+          <option value="0">0 — no tables</option>
+          <option value="1">1 table</option>
+          <option value="2" selected>2 tables</option>
+          <option value="3">3 tables</option>
+        </select>
+      </div>
+      <div class="field" style="grid-column: span 2;">
+        <label>Auto-generate figures</label>
+        <div class="checkbox-group">
+          <label class="checkbox-item"><input type="checkbox" id="figFlowchart" /> Patient selection flowchart</label>
+          <label class="checkbox-item"><input type="checkbox" id="figPrisma" /> PRISMA flow diagram</label>
+          <label class="checkbox-item"><input type="checkbox" id="figDataChart" /> Data chart (bar/pie)</label>
+          <label class="checkbox-item"><input type="checkbox" id="figPlaceholder" checked /> Placeholders for clinical/histology photos</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW: Reference grounding & verification options -->
+  <section class="section">
+    <div class="section-label">§ 05 — References & verification</div>
+    <h2>Reference grounding</h2>
+    <p class="section-sub">Web-grounded references reduce (but cannot eliminate) hallucinations. Verification pass flags any references that cannot be confirmed.</p>
+    <div class="checkbox-group">
+      <label class="checkbox-item"><input type="checkbox" id="useGrounding" checked /> Enable Google Search grounding (real-time web)</label>
+      <label class="checkbox-item"><input type="checkbox" id="useVerification" checked /> Post-generation reference verification pass</label>
+      <label class="checkbox-item"><input type="checkbox" id="preferPubMed" checked /> Prefer PubMed-indexed sources</label>
+      <label class="checkbox-item"><input type="checkbox" id="preferRecent" checked /> Prefer recent references</label>
+    </div>
+    <div class="field-grid" style="margin-top: 14px;">
+      <div class="field">
+        <label for="recencyWindow">Recency window</label>
+        <select id="recencyWindow">
+          <option value="3">Last 3 years (very recent — for cutting-edge topics)</option>
+          <option value="5" selected>Last 5 years (recommended for most reviews)</option>
+          <option value="7">Last 7 years</option>
+          <option value="10">Last 10 years (broader window — emerging topics)</option>
+          <option value="any">No window — landmark/historical refs welcome</option>
+        </select>
+        <p class="hint">When "Prefer recent" is on, AI prioritizes citations within this window. Landmark/foundational papers are always allowed regardless of age.</p>
+      </div>
+      <div class="field">
+        <label>Reference focus</label>
+        <p class="hint" style="margin-top: 4px;">- Landmark/seminal papers cited freely regardless of age<br>
+- Recent reviews and primary studies preferred for "state of the art"<br>
+- For systematic reviews: include the foundational methodology papers (PRISMA 2020, RoB 2, etc.)<br>
+- Cite the latest practice guidelines (e.g., latest ASCO/CAP, latest WHO classification, latest ESMO/NCCN)</p>
+      </div>
+    </div>
+    <p class="hint" style="margin-top: 8px;">Even with all options enabled, you MUST verify references against PubMed before submission. No tool eliminates this step.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 06 — Subject matter</div>
+    <h2>Topic & study details</h2>
+    <p class="section-sub">Title and a brief description. More context = better draft.</p>
+    <div class="field-grid">
+      <div class="field full">
+        <label for="title">Tentative title <span class="req">*</span></label>
+        <input type="text" id="title" placeholder="e.g., HER2-low expression in invasive breast carcinoma — a clinicopathological study from central India" />
+      </div>
+      <div class="field full">
+        <label for="description">Brief description (optional but recommended)</label>
+        <textarea id="description" placeholder="Aims, study design, sample size, key findings, any specific points you want emphasized..."></textarea>
+      </div>
+      <div class="field full">
+        <label for="customInstructions">Additional instructions / special requirements (optional)</label>
+        <textarea id="customInstructions" rows="5" placeholder="Anything specific you want the AI to follow. Examples:
+• Use British English spelling throughout (centre, organisation, colour)
+• Emphasize the Indian patient cohort in Discussion
+• Avoid abbreviations in headings; expand all acronyms on first use
+• Include a specific comparison with the Sharma et al. 2022 study
+• Match the writing style of the attached prior manuscript
+• Mention PROSPERO ID CRD42024123456 in the abstract
+• Avoid first-person language; use third person passive only
+• Include a separate 'Limitations' subsection within Discussion
+• Cite the latest WHO Classification of Tumours of the Breast (5th ed)"></textarea>
+        <p class="hint">Free-form. Anything you write here is passed verbatim to the AI with high priority — like a sticky note clipped to the brief.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 07 — Source material</div>
+    <h2>Upload your documents</h2>
+    <p class="section-sub">Data sheets, reference papers, prior drafts — anything relevant.</p>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-zone-icon">+</div>
+      <div class="drop-zone-text">Click to browse or drag files here</div>
+      <div class="drop-zone-sub">PDF, DOCX, TXT, XLSX, CSV, images — up to 15 MB each</div>
+      <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.csv,.xlsx,.xls,.png,.jpg,.jpeg,.md" style="display:none" />
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">§ 08 — Journal format <span style="color:var(--muted);text-transform:none;letter-spacing:0">(optional)</span></div>
+    <h2>Target journal style</h2>
+    <p class="section-sub">Upload author guidelines or a sample paper, and the draft will mirror its style.</p>
+    <div class="drop-zone" id="dropZoneFormat" onclick="document.getElementById('formatInput').click()">
+      <div class="drop-zone-icon">+</div>
+      <div class="drop-zone-text">Author guidelines or sample paper</div>
+      <div class="drop-zone-sub">Optional</div>
+      <input type="file" id="formatInput" accept=".pdf,.docx,.txt,.md" style="display:none" />
+    </div>
+    <div class="file-list" id="formatList"></div>
+    <div class="field" style="margin-top:18px">
+      <label for="journalName">Journal name (optional)</label>
+      <input type="text" id="journalName" placeholder="e.g., Indian Journal of Pathology and Microbiology" />
+    </div>
+  </section>
+
+  <div class="cta-wrap">
+    <button class="btn-generate" id="generateBtn" disabled>
+      Draft my manuscript <span class="arrow">→</span>
+    </button>
+  </div>
+
+  <div class="status-panel" id="statusPanel"></div>
+
+  <div class="output-section" id="outputSection">
+    <div class="output-toolbar">
+      <h3>Your draft</h3>
+      <div class="output-actions">
+        <button class="btn-secondary" onclick="copyOutput()">Copy text</button>
+        <button class="btn-secondary" onclick="downloadAsText()">Download .txt</button>
+        <button class="btn-secondary primary" onclick="downloadDocx()">Download .docx</button>
+      </div>
+    </div>
+    <div class="output-content" id="outputContent"></div>
+  </div>
+
+  <div class="footer-note">
+    Manuscriptum runs locally. Times New Roman 12 pt · Double line spacing · Justified. References are grounded in Google Search results and verified, but always confirm against PubMed before submission.
+  </div>
+</div>
+
+<canvas id="hiddenChartCanvas" width="700" height="500"></canvas>
+
+<script>
+// ============================================================
+// MASTHEAD DATE
+// ============================================================
+document.getElementById('dateline').textContent =
+  new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+// ============================================================
+// API KEY
+// ============================================================
+const apiKeyInput = document.getElementById('apiKey');
+const keyStatus = document.getElementById('keyStatus');
+const savedKey = localStorage.getItem('manuscriptum_gemini_key');
+if (savedKey) { apiKeyInput.value = savedKey; updateKeyStatus(); }
+apiKeyInput.addEventListener('input', () => {
+  const k = apiKeyInput.value.trim();
+  if (k) localStorage.setItem('manuscriptum_gemini_key', k);
+  else localStorage.removeItem('manuscriptum_gemini_key');
+  updateKeyStatus();
+  validateForm();
+});
+function updateKeyStatus() {
+  const k = apiKeyInput.value.trim();
+  if (k && k.length > 20) {
+    keyStatus.textContent = '✓ key saved locally';
+    keyStatus.classList.add('ok'); keyStatus.classList.remove('missing');
+  } else {
+    keyStatus.textContent = 'no key';
+    keyStatus.classList.add('missing'); keyStatus.classList.remove('ok');
+  }
+}
+
+// ============================================================
+// FILES
+// ============================================================
+const uploadedFiles = [];
+let formatFile = null;
+
+function setupDropZone(zoneId, inputId, isFormat) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files, isFormat);
+  });
+  input.addEventListener('change', e => { handleFiles(e.target.files, isFormat); input.value = ''; });
+}
+setupDropZone('dropZone', 'fileInput', false);
+setupDropZone('dropZoneFormat', 'formatInput', true);
+
+function handleFiles(fileList, isFormat) {
+  for (const f of fileList) {
+    if (f.size > 15 * 1024 * 1024) { logStatus(`✗ ${f.name} skipped — over 15 MB`, 'error'); continue; }
+    if (isFormat) { formatFile = f; renderFormatList(); }
+    else { uploadedFiles.push(f); renderFileList(); }
+  }
+  validateForm();
+}
+
+function renderFileList() {
+  const list = document.getElementById('fileList');
+  list.innerHTML = '';
+  uploadedFiles.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.innerHTML = `<span class="file-name">${escapeHtml(f.name)} <span style="color:var(--muted);margin-left:6px">${formatBytes(f.size)}</span></span><button onclick="removeFile(${i})">remove</button>`;
+    list.appendChild(div);
+  });
+}
+function renderFormatList() {
+  const list = document.getElementById('formatList');
+  list.innerHTML = '';
+  if (formatFile) {
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.innerHTML = `<span class="file-name">${escapeHtml(formatFile.name)} <span style="color:var(--muted);margin-left:6px">${formatBytes(formatFile.size)}</span></span><button onclick="removeFormat()">remove</button>`;
+    list.appendChild(div);
+  }
+}
+function removeFile(i) { uploadedFiles.splice(i, 1); renderFileList(); validateForm(); }
+function removeFormat() { formatFile = null; renderFormatList(); }
+function formatBytes(b) { if (b < 1024) return b + ' B'; if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB'; return (b/(1024*1024)).toFixed(1) + ' MB'; }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ============================================================
+// VALIDATION
+// ============================================================
+['manuscriptType', 'department', 'title'].forEach(id => {
+  document.getElementById(id).addEventListener('input', validateForm);
+  document.getElementById(id).addEventListener('change', validateForm);
+});
+function validateForm() {
+  const ok = apiKeyInput.value.trim().length > 20
+    && document.getElementById('manuscriptType').value
+    && document.getElementById('department').value
+    && document.getElementById('title').value.trim();
+  document.getElementById('generateBtn').disabled = !ok;
+}
+
+// ============================================================
+// STATUS LOG
+// ============================================================
+const statusPanel = document.getElementById('statusPanel');
+function logStatus(msg, type = 'info') {
+  statusPanel.classList.add('active');
+  const line = document.createElement('div');
+  line.className = 'status-line ' + type;
+  const ts = new Date().toLocaleTimeString('en-GB');
+  line.innerHTML = `<span class="ts">[${ts}]</span><span>${escapeHtml(msg)}</span>`;
+  statusPanel.appendChild(line);
+  statusPanel.scrollTop = statusPanel.scrollHeight;
+}
+function clearStatus() { statusPanel.innerHTML = ''; statusPanel.classList.remove('active'); }
+
+// ============================================================
+// FILE → BASE64 / TEXT
+// ============================================================
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function fileToText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(file);
+  });
+}
+async function readDocxText(file) {
+  const arrayBuffer = await file.arrayBuffer();
+  const result = await mammoth.extractRawText({ arrayBuffer });
+  return result.value;
+}
+function getGeminiMime(file) {
+  const n = file.name.toLowerCase();
+  if (n.endsWith('.pdf')) return 'application/pdf';
+  if (n.endsWith('.png')) return 'image/png';
+  if (n.endsWith('.jpg') || n.endsWith('.jpeg')) return 'image/jpeg';
+  if (n.endsWith('.txt') || n.endsWith('.md') || n.endsWith('.csv')) return 'text/plain';
+  return null;
+}
+
+// ============================================================
+// MAIN GENERATE
+// ============================================================
+let lastDraft = '';
+let lastFigures = {};
+let lastReferences = []; // [{num, text, verified, source}]
+
+document.getElementById('generateBtn').addEventListener('click', generateManuscript);
+
+async function generateManuscript() {
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Drafting...';
+  clearStatus();
+  document.getElementById('outputSection').classList.remove('active');
+  lastFigures = {};
+  lastReferences = [];
+
+  try {
+    const apiKey = apiKeyInput.value.trim();
+    const manuscriptType = document.getElementById('manuscriptType').value;
+    const department = document.getElementById('department').value;
+    const title = document.getElementById('title').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const customInstructions = document.getElementById('customInstructions').value.trim();
+    const journalName = document.getElementById('journalName').value.trim();
+    const tableCount = parseInt(document.getElementById('tableCount').value, 10);
+    const draftModel = document.getElementById('draftModel').value;
+    const verifyModel = document.getElementById('verifyModel').value;
+
+    const figOpts = {
+      flowchart: document.getElementById('figFlowchart').checked,
+      prisma: document.getElementById('figPrisma').checked,
+      dataChart: document.getElementById('figDataChart').checked,
+      placeholder: document.getElementById('figPlaceholder').checked
+    };
+
+    const useGrounding = document.getElementById('useGrounding').checked;
+    const useVerification = document.getElementById('useVerification').checked;
+    const preferPubMed = document.getElementById('preferPubMed').checked;
+    const preferRecent = document.getElementById('preferRecent').checked;
+    const recencyWindow = document.getElementById('recencyWindow').value;
+    const targetLength = document.getElementById('targetLength').value;
+    const minReferences = document.getElementById('minReferences').value;
+
+    logStatus(`Starting: ${manuscriptType} in ${department}`);
+    logStatus(`Models — drafting: ${draftModel}  ·  verification: ${verifyModel}`);
+    logStatus(`Length: ${targetLength === 'auto' ? 'auto' : '~' + targetLength + ' words'}  ·  Min refs: ${minReferences === 'auto' ? 'auto' : minReferences + '+'}`);
+    if (customInstructions) {
+      const preview = customInstructions.length > 80 ? customInstructions.slice(0, 80) + '...' : customInstructions;
+      logStatus(`📌 Additional instructions applied (${customInstructions.length} chars): "${preview}"`);
+    }
+    logStatus(`Tables: ${tableCount}  ·  Figures: ${Object.entries(figOpts).filter(([,v])=>v).map(([k])=>k).join(', ') || 'none'}`);
+    logStatus(`Grounding: ${useGrounding ? 'ON' : 'OFF'}  ·  Verification: ${useVerification ? 'ON' : 'OFF'}  ·  PubMed-preferred: ${preferPubMed ? 'YES' : 'NO'}  ·  Recent (≤${recencyWindow}y): ${preferRecent ? 'YES' : 'NO'}`);
+
+    // -------- PASS 1: DRAFT GENERATION --------
+    const parts = [];
+    parts.push({ text: buildSystemPrompt(manuscriptType, department, title, description, journalName, tableCount, figOpts, useGrounding, preferPubMed, preferRecent, recencyWindow, targetLength, minReferences, customInstructions) });
+
+    logStatus(`Processing ${uploadedFiles.length} supporting file(s)...`);
+    for (const file of uploadedFiles) await addFileToParts(file, parts, 'Supporting document');
+    if (formatFile) {
+      logStatus(`Processing journal format reference: ${formatFile.name}`);
+      await addFileToParts(formatFile, parts, 'JOURNAL FORMAT REFERENCE (mirror this style/structure)');
+    }
+
+    // Dynamic final instruction based on what was uploaded
+    let finalInstruction = `\n\n=============================================\nFINAL INSTRUCTION — READ CAREFULLY:\n=============================================\n\n`;
+    if (uploadedFiles.length > 0) {
+      finalInstruction += `${uploadedFiles.length} supporting document(s) have been provided above. These are the AUTHORITATIVE GROUND TRUTH for this manuscript.\n\n`;
+      finalInstruction += `- All data, methods, results, demographics, and study-specific details MUST come from these documents.\n`;
+      finalInstruction += `- If a specific piece of data is not in the documents, write \`[DATA NOT PROVIDED — author to add]\` instead of inventing it.\n`;
+      finalInstruction += `- For background literature, disease biology, and Discussion context that is NOT in the uploaded files, you MAY use your own knowledge${useGrounding ? ' and the google_search tool' : ''}.\n`;
+      if (formatFile) {
+        finalInstruction += `- A JOURNAL FORMAT REFERENCE was also provided — mirror its style, structure, and citation format.\n`;
+      }
+    } else {
+      finalInstruction += `NO supporting documents were uploaded. Generate the manuscript based on the title and brief description provided, using your own knowledge${useGrounding ? ' and the google_search tool' : ''}.\n\n`;
+      finalInstruction += `- All data, methods, and results in this draft will be ILLUSTRATIVE only and must be replaced by the author with their actual study content before submission.\n`;
+      finalInstruction += `- Add a clear note in "NOTES FOR THE AUTHOR" stating this draft was generated without source materials.\n`;
+    }
+    finalInstruction += `\nNow produce the COMPLETE manuscript draft as instructed. Output only the manuscript itself — no preamble or meta-commentary. Begin with the title.`;
+    parts.push({ text: finalInstruction });
+
+    logStatus(`Calling ${draftModel} (60–180 seconds${useGrounding ? ', with Google Search grounding' : ''})...`);
+    const response = await callGemini(apiKey, parts, useGrounding, draftModel);
+
+    if (!response.text || response.text.length < 100) throw new Error('Empty or too-short response from Gemini');
+    logStatus(`✓ Draft text received (${response.text.length.toLocaleString()} chars)`, 'success');
+    if (response.groundingMetadata) {
+      const searches = response.groundingMetadata.webSearchQueries || [];
+      logStatus(`  → ${searches.length} grounding searches performed`, 'success');
+      if (searches.length > 0) logStatus(`  → Queries: ${searches.slice(0, 5).join(' | ')}${searches.length > 5 ? '...' : ''}`);
+    }
+
+    // -------- FIGURE PROCESSING --------
+    logStatus('Generating figures from AI specifications...');
+    const processed = await processFigures(response.text, figOpts);
+    let draftText = processed.text;
+
+    // -------- PASS 2: REFERENCE VERIFICATION --------
+    if (useVerification) {
+      logStatus(`Running reference verification pass with ${verifyModel} (30–60 seconds)...`);
+      try {
+        const verified = await verifyReferences(apiKey, draftText, preferPubMed, verifyModel);
+        lastReferences = verified.list;
+        draftText = verified.text;
+        const ok = lastReferences.filter(r => r.verified === 'yes').length;
+        const partial = lastReferences.filter(r => r.verified === 'partial').length;
+        const failed = lastReferences.filter(r => r.verified === 'no').length;
+        logStatus(`✓ References checked: ${ok} verified · ${partial} partial · ${failed} unverified (out of ${lastReferences.length})`,
+                  failed > 0 ? 'warn' : 'success');
+      } catch (e) {
+        logStatus(`  ! Verification pass failed: ${e.message}`, 'warn');
+      }
+    }
+
+    lastDraft = draftText;
+    renderOutput(draftText);
+    logStatus(`✓ Manuscript ready.`, 'success');
+    logStatus(`💡 Tip: scroll up to §00 and click "Register new entry" to permanently save this draft along with the client details.`, 'success');
+    document.getElementById('outputSection').classList.add('active');
+    document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (err) {
+    console.error(err);
+    logStatus(`✗ Error: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Draft my manuscript <span class="arrow">→</span>';
+    validateForm();
+  }
+}
+
+async function addFileToParts(file, parts, label) {
+  const mime = getGeminiMime(file);
+  const name = file.name.toLowerCase();
+  try {
+    if (mime) {
+      const b64 = await fileToBase64(file);
+      parts.push({ text: `\n\n--- ${label}: ${file.name} ---` });
+      parts.push({ inlineData: { mimeType: mime, data: b64 } });
+      logStatus(`  + ${file.name} (${mime})`);
+    } else if (name.endsWith('.docx')) {
+      const text = await readDocxText(file);
+      parts.push({ text: `\n\n--- ${label}: ${file.name} (extracted text) ---\n${text}` });
+      logStatus(`  + ${file.name} (DOCX → text)`);
+    } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      parts.push({ text: `\n\n--- ${label}: ${file.name} (Excel — referenced by name) ---` });
+      logStatus(`  + ${file.name} (Excel — please export to CSV for content)`);
+    } else {
+      const text = await fileToText(file);
+      parts.push({ text: `\n\n--- ${label}: ${file.name} ---\n${text}` });
+    }
+  } catch (e) {
+    logStatus(`  ! Could not read ${file.name}: ${e.message}`, 'error');
+  }
+}
+
+// ============================================================
+// SYSTEM PROMPT
+// ============================================================
+function buildSystemPrompt(type, dept, title, desc, journal, tableCount, figOpts, useGrounding, preferPubMed, preferRecent, recencyWindow, targetLength, minReferences, customInstructions) {
+  let p = `You are an expert medical/dental academic writer with extensive experience drafting peer-reviewed manuscripts. Your task: produce a COMPLETE, PUBLICATION-READY FIRST DRAFT.
+
+# MANUSCRIPT BRIEF
+**Type:** ${type}
+**Department / Specialty:** ${dept}
+**Title:** ${title}`;
+
+  if (desc) p += `\n\n**Author's brief / key points:**\n${desc}`;
+  if (journal) p += `\n\n**Target journal:** ${journal}`;
+
+  // ----- CORE REQUIREMENTS -----
+  p += `\n\n# SOURCE HIERARCHY — STRICT PRIORITY ORDER
+
+This is the MOST IMPORTANT rule of this entire task. Follow it without exception.
+
+When uploaded documents are provided as "Supporting document(s)", you MUST treat them as the AUTHORITATIVE GROUND TRUTH. Specifically:
+
+**RULE 1 — Strict adherence to uploaded files:**
+- Numbers, statistics, sample sizes, demographics, results, p-values, and effect estimates: ONLY use values that appear in the uploaded files. Never invent numbers.
+- Study methodology: copy/paraphrase the methodology AS DESCRIBED in the uploaded files. Do not add procedures or steps that aren't there.
+- Patient/case details: only describe what the uploaded files state. No imagined demographics, presentations, or findings.
+- Inclusion/exclusion criteria, ethics approval numbers, registration IDs, dates, study sites: take VERBATIM from the uploaded files. Never substitute placeholders.
+- Author findings, conclusions, opinions: reflect what the uploaded files actually conclude. Do not change the conclusion or sentiment.
+- Tables and figures: build them from data in the uploaded files. Do not generate tables with made-up numbers.
+
+**RULE 2 — Fallback to your own knowledge ONLY for content NOT in the uploaded files:**
+- Background / introduction content (disease biology, epidemiology, prevalence, classical landmark studies): you MAY draw on your own training and (if enabled) web search.
+- Standard methodology descriptions that the author didn't detail (e.g., a generic explanation of IHC staining protocol if the author's protocol document doesn't describe it): you MAY supplement.
+- Citation of background literature in the Introduction and Discussion: you MAY add relevant references not in the uploaded files, as long as they are real (use grounding if enabled).
+- Standard reporting-guideline language (PRISMA/STROBE/CONSORT structure): you MAY apply the standard template.
+
+**RULE 3 — When uploaded data is partial:**
+- If the uploaded file gives some numbers but not others (e.g., gives sample size but not age distribution), EXPLICITLY mark the missing parts with: \`[DATA NOT PROVIDED — author to add]\`
+- Do NOT silently fill in numbers you imagine. The author will catch your fabrications and lose trust in the draft.
+- In the "NOTES FOR THE AUTHOR" section at the end, list every \`[DATA NOT PROVIDED]\` marker so the author knows what to fill in.
+
+**RULE 4 — When NO files are uploaded:**
+- Then and only then, you may write the entire manuscript from your own knowledge and (if enabled) web search, treating the title and description as the only guidance.
+- Mark such fully-generated manuscripts with a clear note in "NOTES FOR THE AUTHOR" stating: "This draft was generated without uploaded source materials. All data, methods, and results are illustrative and must be replaced with the author's actual study content before submission."
+
+**RULE 5 — When journal format reference is uploaded:**
+- Mirror its citation style, section structure, abstract format, and tone EXACTLY.
+- Match its typical article length and reference count.
+
+# GENERAL REQUIREMENTS
+
+1. Produce the FULL manuscript draft, not a summary or outline.
+2. Apply SOURCE HIERARCHY rules above to every sentence you write.
+3. Follow the appropriate reporting guideline (see TYPE-SPECIFIC PROTOCOLS below).
+4. Use Vancouver citation style: numbered in parentheses (1), (2,3), (4-7).
+5. Structured abstract (200-300 words) with appropriate sub-headings.
+6. 4-6 keywords (MeSH-style).
+7. Formal academic prose — third person, past tense for completed actions, present tense for established knowledge.
+8. SI units. Italicize species names, gene names (e.g., *ERBB2*), and Latin terms.
+9. **Author-name citations in Discussion and Literature Review sections:** When referring to prior studies, ALWAYS introduce them with the first author's surname followed by "et al." (or just the surname if a single author), the year in parentheses, AND the Vancouver number. Examples:
+   - "Sharma et al. (2021) reported a prevalence of HER2-low expression in 54% of HER2-negative cases (15)."
+   - "In a multicenter study by Vikram et al. (2023), the recurrence rate after endodontic retreatment was 12.4% (8)."
+   - "Patel and Kumar (2020) observed a similar trend (9)."
+   This style (a) makes the Discussion read naturally and authoritatively, (b) gives credit to the actual investigators, (c) helps reviewers cross-check citations.
+   - In the Introduction, blend the two styles — landmark/foundational studies should be named (e.g., "The seminal work of Slamon et al. in 1987 (1) established..."), while quick background facts can use bare numbered citations.
+   - In Results and Methods, use bare numbered citations only — no author names there.
+   - For systematic reviews / meta-analyses: in the Results synthesis, refer to included studies by first author + year (e.g., "Three studies (Smith 2019, Lee 2021, Gomez 2022) reported...").`;
+
+  // ----- LENGTH REQUIREMENT -----
+  if (targetLength && targetLength !== 'auto') {
+    const wc = parseInt(targetLength, 10);
+    const lower = Math.round(wc * 0.85);
+    const upper = Math.round(wc * 1.15);
+    p += `\n\n# MANUSCRIPT LENGTH — MANDATORY
+
+Target manuscript body length: **approximately ${wc.toLocaleString()} words** (acceptable range: ${lower.toLocaleString()}–${upper.toLocaleString()} words).
+
+This word count excludes:
+- Title page and author affiliations
+- Abstract and keywords
+- References list
+- Tables (counted separately as "tables")
+- Figure legends and captions
+- Supplementary material
+
+The word count INCLUDES the body text of:
+- Introduction
+- Methods (or themed sections for narrative reviews)
+- Results
+- Discussion / Conclusion
+- All section-body prose
+
+If the natural content of this manuscript type would be significantly shorter than the target (e.g., a Letter to the Editor cannot be 5000 words), respect the manuscript-type conventions and write a shorter manuscript with a note in "NOTES FOR THE AUTHOR" explaining why the requested length was not feasible.
+
+If the natural content would be significantly longer than the target (e.g., a comprehensive systematic review of 100 studies cannot be compressed to 1000 words), prioritize completeness of methodology and core findings, and note in "NOTES FOR THE AUTHOR" what was abbreviated.
+
+For most manuscripts in the target range, ensure each section is appropriately developed: a 5000-word review article should have substantial themed sections (~600-1000 words each), while a 2000-word manuscript should be tight and focused.`;
+  }
+
+  // ----- REFERENCE RECENCY -----
+  if (preferRecent && recencyWindow && recencyWindow !== 'any') {
+    const currentYear = new Date().getFullYear();
+    const cutoffYear = currentYear - parseInt(recencyWindow, 10);
+    p += `\n\n# REFERENCE RECENCY — PREFERRED
+
+Prioritize **recent references** in your citations:
+
+1. **For background / state-of-the-art content:** Prefer references published from ${cutoffYear} onward (last ${recencyWindow} years). For a typical review article, aim for at least 50% of references to be from this recent window.
+2. **For specific facts and findings:** Cite the most recent high-quality source available, even if older sources exist.
+3. **Landmark / seminal papers ARE allowed regardless of age:** Foundational studies (Slamon 1987 for HER2, Perou 2000 for molecular subtypes, the original PRISMA 2009/2020, Cochrane Handbook, etc.) remain essential and should be cited regardless of publication year.
+4. **Current practice guidelines:** Always cite the LATEST version of relevant clinical guidelines (e.g., latest ASCO/CAP, latest WHO classification, latest ESMO/NCCN/AHA/AIIMS guidelines), not older editions.
+5. **Latest systematic reviews and meta-analyses:** When summarizing the state of evidence on a topic, cite the most recent systematic review or meta-analysis available, not older ones.
+6. **Cutting-edge developments:** For any field-defining recent paper (DESTINY-Breast trials, latest CONSORT/STROBE updates, recent FDA approvals), use the actual publication year and verify via web search.
+
+The current year is ${currentYear}. Recent ≈ ${cutoffYear}–${currentYear}.`;
+  }
+
+  // ----- REFERENCE REQUIREMENTS -----
+  // Calculate dynamic minimum reference count
+  let minRefText = '';
+  if (minReferences && minReferences !== 'auto') {
+    minRefText = `\n- Include AT LEAST ${minReferences} references in this manuscript. More is acceptable if the topic warrants it.`;
+  } else {
+    // Use type-based defaults
+    const t = (type || '').toLowerCase();
+    if (t.includes('case report')) minRefText = `\n- Aim for 10-20 references (case reports are reference-light).`;
+    else if (t.includes('systematic review') || t.includes('meta-analysis')) minRefText = `\n- Aim for 50-80 references for a comprehensive systematic review.`;
+    else if (t.includes('review article') || t.includes('narrative') || t.includes('scoping')) minRefText = `\n- Aim for 50-100 references for a thorough review article.`;
+    else if (t.includes('letter') || t.includes('editorial') || t.includes('image') || t.includes('pictorial')) minRefText = `\n- Aim for 5-15 references (short formats are reference-light).`;
+    else minRefText = `\n- Aim for 25-40 references for an original research article.`;
+  }
+
+  if (useGrounding) {
+    p += `\n\n# REFERENCE REQUIREMENTS — CRITICAL
+
+You have access to the **google_search** tool. You MUST use it to find REAL, VERIFIABLE references for every citation in this manuscript.
+
+ABSOLUTE RULES — VIOLATING THESE IS UNACCEPTABLE:
+- Do NOT fabricate references. Every citation must correspond to a real paper findable via search.
+- Before citing any paper, search for it to confirm: author names, journal, year, volume, issue, pages, DOI/PMID.
+- ${preferPubMed ? 'STRONGLY PREFER PubMed-indexed sources (NCBI, PubMed Central). For each topic, search: "site:pubmed.ncbi.nlm.nih.gov [topic keywords]" or "[topic keywords] PubMed".' : 'Prefer peer-reviewed sources (PubMed, journal websites, Cochrane, WHO, NIH).'}
+- Use landmark papers, recent systematic reviews, and well-cited primary studies where possible.
+- For each reference, include PMID or DOI when available (place at end of reference: "PMID: 12345678").
+- Format references in Vancouver style:
+  \`Author1 AB, Author2 CD, Author3 EF, et al. Article title. Journal Abbreviation. Year Month;Volume(Issue):Pages. PMID: xxxxxxxx.\`
+- If you cannot find a real source for a claim, REWORD the claim to avoid citing, or remove the claim entirely. Never invent.${minRefText}
+- References must be numbered in the order of first appearance in the text.`;
+  } else {
+    p += `\n\n# REFERENCE REQUIREMENTS
+- Use ONLY references that can be extracted from the uploaded documents.
+- Do NOT invent references. If you don't have a real source for a claim, rephrase to avoid citing.
+- Format in Vancouver style. Mark any references that may be uncertain with [VERIFY].${minRefText}`;
+  }
+
+  // ----- TYPE-SPECIFIC PROTOCOL -----
+  p += getTypeSpecificProtocol(type);
+
+  // ----- TABLES -----
+  if (tableCount > 0) {
+    p += `\n\n# TABLES — INCLUDE EXACTLY ${tableCount}
+
+Each table MUST use markdown table syntax with caption ABOVE in this format:
+
+**Table N. Caption sentence (full descriptive title).**
+
+| Header 1 | Header 2 | Header 3 |
+|----------|----------|----------|
+| data     | data     | data     |
+
+Suggested tables:
+- Original/observational: Table 1 = baseline characteristics; Table 2 = main outcomes; Table 3 = multivariate/subgroup analysis
+- Case report: Table 1 = clinical/lab parameters at presentation
+- Systematic review: Table 1 = characteristics of included studies; Table 2 = quality assessment / risk of bias
+- Meta-analysis: Table 1 = study characteristics; Table 2 = pooled effect estimates
+
+Place tables in the Results section (or Methods for inclusion-criteria tables). Use ACTUAL DATA from uploaded files when available.`;
+  } else {
+    p += `\n\n# TABLES\nDo not include any tables.`;
+  }
+
+  // ----- FIGURES -----
+  const figDirectives = [];
+  if (figOpts.flowchart) {
+    figDirectives.push(`a **patient selection flowchart** marked with \`<<FIGURE id="FIG-FLOW" type="flowchart">>\` ... \`<</FIGURE>>\`. Inside, provide JSON:
+\`\`\`json
+{"steps":[
+  {"label":"Total patients screened","n":500},
+  {"label":"Excluded — incomplete records","n":50,"type":"excluded"},
+  {"label":"Included in analysis","n":450}
+]}
+\`\`\`
+Caption BELOW: **Figure N. Flow diagram of patient selection.**`);
+  }
+  if (figOpts.prisma) {
+    figDirectives.push(`a **PRISMA 2020 flow diagram** marked with \`<<FIGURE id="FIG-PRISMA" type="prisma">>\` ... \`<</FIGURE>>\` containing JSON:
+\`\`\`json
+{
+  "identification":{"databases":1234,"registers":56},
+  "duplicatesRemoved":234,
+  "screened":1056,
+  "excludedTitleAbstract":900,
+  "retrievedFullText":156,
+  "notRetrieved":6,
+  "fullTextAssessed":150,
+  "fullTextExcluded":{"wrong_design":30,"wrong_outcome":50,"wrong_population":40},
+  "studiesIncluded":30
+}
+\`\`\`
+Caption BELOW: **Figure N. PRISMA 2020 flow diagram of study selection.**`);
+  }
+  if (figOpts.dataChart) {
+    figDirectives.push(`a **data chart** marked with \`<<FIGURE id="FIG-CHART" type="chart">>\` ... \`<</FIGURE>>\` containing Chart.js JSON:
+\`\`\`json
+{"chartType":"bar","title":"HER2 expression distribution",
+ "labels":["HER2-zero","HER2-low","HER2-positive"],
+ "datasets":[{"label":"n","data":[171,108,167]}],
+ "xLabel":"HER2 category","yLabel":"Number of patients"}
+\`\`\`
+chartType: "bar" | "pie" | "doughnut" | "line". Caption BELOW: **Figure N. [Title].**`);
+  }
+  if (figOpts.placeholder) {
+    figDirectives.push(`one or two **clinical/histology image placeholders** marked with \`<<FIGURE id="FIG-PLACEHOLDER-N" type="placeholder">>\` ... \`<</FIGURE>>\` containing a detailed description of the image to be inserted. Caption BELOW: **Figure N. [Descriptive title].**`);
+  }
+
+  if (figDirectives.length > 0) {
+    p += `\n\n# FIGURES — INCLUDE THE FOLLOWING
+
+${figDirectives.map((d, i) => `${i+1}. Include ${d}`).join('\n\n')}
+
+CRITICAL: each figure block starts with \`<<FIGURE id="..." type="...">>\` on its own line, contains the specification, ends with \`<</FIGURE>>\` on its own line. The figure caption (in **bold**) goes IMMEDIATELY BELOW the closing tag. Number figures sequentially in order of appearance.`;
+  } else {
+    p += `\n\n# FIGURES\nDo not include any figures.`;
+  }
+
+  p += `\n\n# AUTHOR NOTES SECTION
+
+At the very end, add: \`## NOTES FOR THE AUTHOR\` listing:
+- Sections needing data confirmation
+- Statistical analyses to verify
+- Reviewer points likely to arise
+- Assumptions made
+- Any references marked [VERIFY] that need confirmation`;
+
+  if (journal) {
+    p += `\n\n# JOURNAL STYLE\nMirror the style and tone of "${journal}" based on any uploaded format reference.`;
+  }
+
+  p += `\n\n# OUTPUT FORMAT
+Markdown — follow these rules STRICTLY:
+- \`#\` for the manuscript title (only once, at the top)
+- \`##\` for major section headings (Abstract, Introduction, Methods, Results, Discussion, Conclusion, References, etc.)
+- \`###\` for subsection headings (within Methods, within Results, etc.)
+- \`####\` for sub-sub-section headings if needed (e.g., "Inclusion Criteria", "Statistical Analysis")
+- \`**bold**\` (double asterisks) for emphasis within prose, for table/figure captions, and for short sub-headings within a section
+- \`*italic*\` (single asterisks) is ONLY for italicized scientific terms — gene names (e.g., *ERBB2*), species names (e.g., *Streptococcus mutans*), Latin terms (e.g., *in vivo*, *in vitro*), and journal abbreviations only
+- NEVER use single asterisks to mark a sub-heading or a short phrase like "Oral Hygiene Instruction:" — use \`####\` or \`**...**\` for those instead
+- For lists, write each item on its own line starting with "- " (hyphen space). Do NOT use asterisks for bullets.
+- Separate paragraphs with a SINGLE blank line. Do NOT add multiple blank lines between paragraphs.
+- Markdown tables: with **Table N. ...** caption immediately above
+- \`<<FIGURE id="..." type="...">>\` ... \`<</FIGURE>>\` blocks for figures, with **Figure N. ...** caption immediately below
+- References list at end: \`1. Author AB, Author CD. Title. Journal. Year;Volume(Issue):Pages. PMID: xxxxxxxx.\` (one reference per line, numbered)
+
+Begin the manuscript draft now. No preamble.`;
+
+  // ----- AUTHOR'S ADDITIONAL INSTRUCTIONS (highest priority — applied last) -----
+  if (customInstructions && customInstructions.trim()) {
+    p += `\n\n═══════════════════════════════════════════════════════════
+AUTHOR'S ADDITIONAL INSTRUCTIONS — HIGHEST PRIORITY:
+═══════════════════════════════════════════════════════════
+
+The author has provided the following specific instructions that OVERRIDE any conflicting general guidance above. Apply these strictly to the manuscript:
+
+${customInstructions.trim()}
+
+═══════════════════════════════════════════════════════════
+END OF AUTHOR'S INSTRUCTIONS. These are non-negotiable. If any of these conflict with the general formatting rules above (e.g., "use British spelling" overrides default US spelling), follow the author's instructions. If anything is genuinely impossible (e.g., "include 200 references" for a Letter to the Editor), note the limitation in "NOTES FOR THE AUTHOR" at the end but follow the spirit of the request as far as possible.
+═══════════════════════════════════════════════════════════`;
+  }
+
+  return p;
+}
+
+// ============================================================
+// TYPE-SPECIFIC PROTOCOLS — STRONG ENFORCEMENT
+// ============================================================
+function getTypeSpecificProtocol(type) {
+  const t = type.toLowerCase();
+
+  if (t.includes('systematic review') || t.includes('meta-analysis')) {
+    return `\n\n# PROTOCOL — SYSTEMATIC REVIEW / META-ANALYSIS (MANDATORY 13-STEP WORKFLOW)
+
+This systematic review MUST follow these 13 sequential steps strictly. Every section of the manuscript must reflect this workflow. Do NOT skip steps. Do NOT include random or filler content. Every sentence must serve the methodology or the evidence synthesis.
+
+═══════════════════════════════════════════════════════════
+THE MANDATORY 13-STEP SYSTEMATIC REVIEW WORKFLOW:
+═══════════════════════════════════════════════════════════
+
+**STEP 1 — Research Question**
+Formulate a focused, answerable question using PICO (Population, Intervention, Comparator, Outcome), PECO (Population, Exposure, Comparator, Outcome), or PICOS (PICO + Study designs) framework. State the research question explicitly in the Introduction and Methods.
+
+**STEP 2 — Protocol Preparation**
+A formal protocol must precede the review. Describe protocol development in Methods: eligibility criteria, search strategy, screening process, data extraction template, risk-of-bias tool, planned syntheses, pre-specified subgroup and sensitivity analyses. Cite the protocol with the registration ID.
+
+**STEP 3 — Registration (PROSPERO)**
+The review must have been registered prospectively with PROSPERO (International Prospective Register of Systematic Reviews, University of York). Report the PROSPERO registration ID in both Abstract and Methods. If unregistered, mark as [PROSPERO ID: pending registration — author to confirm] and note in author notes.
+
+**STEP 4 — Literature Search**
+Conduct a comprehensive systematic search across at least these databases:
+- MEDLINE/PubMed (NCBI)
+- Embase (Elsevier)
+- Cochrane Central Register of Controlled Trials (CENTRAL)
+- Scopus or Web of Science
+- Plus subject-specific databases (e.g., CINAHL for nursing; LILACS for Latin American studies; AYUSH portals for Indian traditional medicine; PsycINFO for psychiatry).
+Also search trial registries (ClinicalTrials.gov, ICTRP, CTRI for India), grey literature (Google Scholar, OpenGrey, conference abstracts), reference lists of included studies (backward citation chaining), and citing articles (forward citation chaining). Specify the date of last search.
+Present FULL search strategy with all MeSH/Emtree terms, free-text keywords, Boolean operators, and filters for at least the primary database. The full search strategy must appear as a supplementary table referenced in the text.
+
+**STEP 5 — Screening of Studies**
+Title and abstract screening performed independently by ≥2 reviewers using a screening tool (Covidence, Rayyan, EPPI-Reviewer, or similar). Disagreements resolved by discussion, with a third reviewer as arbiter. Report inter-rater agreement (Cohen's kappa) for screening if measured. Numbers screened, excluded, retained — all flow into the PRISMA 2020 flow diagram.
+
+**STEP 6 — Eligibility Assessment**
+Full-text retrieval and assessment of records retained after screening. Two independent reviewers assess against pre-specified inclusion/exclusion criteria. Reasons for full-text exclusion must be documented and reported in the PRISMA flow diagram (categorized: wrong population, wrong intervention, wrong outcome, wrong study design, duplicate, unavailable full text, etc.).
+
+**STEP 7 — Data Extraction**
+Use a pre-piloted standardized data extraction form. Two reviewers extract independently; discrepancies resolved by discussion or third reviewer. Extract:
+- Study identifier (first author, year, country)
+- Study design and setting
+- Sample size, demographics, baseline characteristics
+- Intervention/exposure details (dose, duration, comparator)
+- Outcome definitions, measurement methods, time points
+- Effect estimates with 95% CIs (or raw data sufficient to compute them)
+- Funding source and conflict of interest declarations
+Attempts to contact authors for missing data must be reported.
+
+**STEP 8 — Risk of Bias Assessment**
+Use the tool appropriate to the study design:
+- RCTs → Cochrane RoB 2.0 (Sterne JAC et al. BMJ 2019;366:l4898)
+- Non-randomized interventional → ROBINS-I (Sterne JAC et al. BMJ 2016;355:i4919)
+- Diagnostic accuracy → QUADAS-2 (Whiting PF et al. Ann Intern Med 2011;155:529-36)
+- Prevalence / cross-sectional → Joanna Briggs Institute (JBI) critical appraisal tools
+- Cohort/case-control observational → Newcastle-Ottawa Scale (NOS)
+- Animal studies → SYRCLE
+Two independent reviewers; disagreements resolved by discussion. Present as a traffic-light plot AND/OR summary table.
+
+**STEP 9 — Data Synthesis / Meta-analysis**
+If meta-analysis is appropriate (≥2 sufficiently homogeneous studies):
+- Choose model: random-effects (DerSimonian-Laird OR REML — preferred for clinical heterogeneity) vs. fixed-effect (only if heterogeneity is negligible). Justify the choice.
+- Choose effect measure: odds ratio (OR), risk ratio (RR), risk difference (RD), mean difference (MD), standardized mean difference (SMD; Hedges' g), hazard ratio (HR), or proportion/prevalence (for single-arm syntheses).
+- Quantify heterogeneity: I² statistic (with interpretation: 0-40% may not be important; 30-60% moderate; 50-90% substantial; 75-100% considerable), τ² (between-study variance), Cochran's Q statistic with p-value, and 95% prediction interval where appropriate.
+- Pre-specified subgroup analyses and meta-regression for explanation of heterogeneity.
+- Sensitivity analyses (leave-one-out, by risk-of-bias category, by study design).
+- Software used: RevMan 5.4 (Cochrane), Stata's metan/meta suite, or R packages (metafor, meta).
+- Present forest plot(s) for each pooled outcome.
+- If meta-analysis is NOT appropriate, perform structured narrative synthesis following SWiM (Synthesis Without Meta-analysis) guidance (Campbell M et al. BMJ 2020;368:l6890).
+
+**STEP 10 — Interpretation of Results**
+- Quantitative interpretation: state pooled effect estimate, 95% CI, statistical significance (p value).
+- Clinical interpretation: state magnitude of effect, clinical relevance, comparison with minimum clinically important difference (MCID) where defined.
+- Heterogeneity interpretation: identify likely sources (clinical / methodological / statistical).
+- Assessment of reporting bias (funnel plot, Egger's test, trim-and-fill — requires ≥10 studies).
+- Certainty of evidence assessed by GRADE (Guyatt GH et al. BMJ 2008;336:924) for each outcome — provide a Summary of Findings table.
+- Consider applicability, generalizability, and directness of evidence.
+
+**STEP 11 — Writing the Manuscript**
+Sections must appear in this exact order:
+1. Title — identifies as systematic review / meta-analysis
+2. Structured Abstract (250-300 words) — Background, Methods, Results, Discussion sub-headings; mention PROSPERO ID and key effect estimate with 95% CI
+3. Keywords (4-6, MeSH-style)
+4. Introduction — rationale (why this review now), existing knowledge gap, objectives stated in PICO/PECO format
+5. Methods — protocol & registration; eligibility criteria; information sources; search strategy; selection process; data collection process; data items; effect measures; synthesis methods; risk of bias; reporting bias; certainty assessment
+6. Results — study selection (PRISMA flow figure); study characteristics (table); risk of bias (figure); individual study results; synthesis results (forest plots, heterogeneity); reporting bias; certainty (GRADE Summary of Findings)
+7. Discussion — summary of evidence, limitations of evidence, limitations of review process, implications for practice/policy/research
+8. Conclusions — directly tied to evidence; avoid overreach
+9. Other Information — funding, conflicts of interest, data availability, PROSPERO ID, author contributions, acknowledgments
+10. References — 50-80 typical; Vancouver style; include landmark methodology references (PRISMA 2020, Cochrane Handbook, GRADE, RoB 2.0 or appropriate tool, AMSTAR-2)
+
+**STEP 12 — PRISMA Reporting**
+Adhere to PRISMA 2020 (Page MJ et al. BMJ 2021;372:n71) — the 27-item checklist must be addressed completely. The completed PRISMA 2020 checklist should be provided as a supplementary file (mention this in the Methods or Other Information section). For abstracts, follow PRISMA-A (PRISMA for Abstracts).
+
+**STEP 13 — Publication**
+Note any post-publication actions if applicable: posting to preprint server, data deposit (Mendeley Data, OSF, Dryad, Figshare), updates to PROSPERO record, plan for living-systematic-review updates.
+
+═══════════════════════════════════════════════════════════
+QUALITY ENFORCEMENT — NON-NEGOTIABLE:
+═══════════════════════════════════════════════════════════
+
+1. **No filler content.** Every paragraph must convey methodology, evidence, or interpretation. No generic statements like "Breast cancer is a common disease" without a specific epidemiological citation. No padding.
+
+2. **No vague language.** Replace "several studies have shown" with "Five studies (Smith 2019, Chen 2020, Patel 2021, Lee 2022, Garcia 2023) reported...". Replace "the results were favorable" with "the pooled OR was 0.65 (95% CI 0.48-0.88; p=0.005; I²=34%)".
+
+3. **No invented numbers.** Every statistic, sample size, effect estimate, p-value, I², kappa, etc., must come from uploaded source files OR a verified literature source. If you don't have the actual number, write [DATA TO BE EXTRACTED — author to provide] — never fabricate.
+
+4. **Author-named citations.** In the Introduction, Discussion, and Results synthesis, refer to studies as "Smith et al. (2019) reported... (15)" — first author + year + Vancouver number — not bare "(15)".
+
+5. **Required figures and tables:**
+   - **PRISMA 2020 flow diagram** (Figure 1) — generated from the JSON specification provided in the figure block.
+   - **Characteristics of included studies** (Table 1) — one row per included study with all extracted variables.
+   - **Risk-of-bias summary** (Figure or Table) — traffic-light plot or summary table.
+   - **Forest plot** for each pooled outcome (if meta-analysis) — described in text and referenced as a figure.
+   - **GRADE Summary of Findings table** for primary outcomes.
+
+6. **References must be REAL.** When grounding is enabled, use search to verify every citation. Cite landmark methodology references:
+   - Page MJ et al. The PRISMA 2020 statement. BMJ 2021;372:n71.
+   - Higgins JPT et al. Cochrane Handbook for Systematic Reviews of Interventions (current version).
+   - Sterne JAC et al. RoB 2: a revised tool for assessing risk of bias in randomised trials. BMJ 2019;366:l4898 (if RCTs included).
+   - Sterne JAC et al. ROBINS-I: a tool for assessing risk of bias in non-randomised studies. BMJ 2016;355:i4919 (if non-randomized).
+   - Whiting PF et al. QUADAS-2. Ann Intern Med 2011;155:529-36 (if diagnostic accuracy).
+   - Guyatt GH et al. GRADE: an emerging consensus. BMJ 2008;336:924.
+   - Shea BJ et al. AMSTAR 2. BMJ 2017;358:j4008 (for critically appraising the review itself).
+
+7. **Professional tone throughout.** Formal academic prose. Third person. Past tense for methods and results; present tense for established knowledge. SI units. Italicize species names, gene names, and statistical symbols where appropriate.`;
+  }
+
+  if (t.includes('randomized controlled trial') || t.includes('rct')) {
+    return `\n\n# PROTOCOL — CONSORT 2010 (MANDATORY)
+
+Follow CONSORT 2010 (Schulz KF et al. BMJ. 2010;340:c332) strictly. Use the 25-item CONSORT checklist.
+
+REQUIRED:
+- Title: identify as randomized trial
+- Structured abstract: trial design, methods, results, conclusions
+- Methods: trial design, participants, interventions, outcomes (primary/secondary), sample size calculation, randomization (sequence generation, allocation concealment, implementation), blinding, statistical methods
+- Results: participant flow (CONSORT flow diagram), recruitment, baseline data, numbers analyzed, outcomes and estimation, ancillary analyses, harms
+- Discussion: limitations, generalizability, interpretation
+- Other: registration, protocol, funding
+
+Cite trial registry (e.g., ClinicalTrials.gov, CTRI for India).`;
+  }
+
+  if (t.includes('case report')) {
+    return `\n\n# PROTOCOL — CARE Guidelines (MANDATORY)
+
+Follow the CARE checklist (Gagnier JJ et al. J Clin Epidemiol. 2014;67(1):46-51).
+
+REQUIRED:
+- Title with words "case report"
+- Keywords (2-5)
+- Abstract: introduction, main symptoms/clinical findings, diagnoses/interventions/outcomes, conclusion
+- Introduction: background, brief literature review, what this case adds
+- Case Presentation: anonymized patient information, chief complaint, history (HPI, PMH, family, psychosocial), physical examination, diagnostic assessment (laboratory, imaging, pathology with units), therapeutic intervention, follow-up and outcomes (with timeline)
+- Discussion: strengths and limitations of the management, relevant medical literature, rationale for conclusions, takeaway lessons
+- Patient perspective (when possible)
+- Informed consent statement
+
+Length: 1500-3000 words. Include a clinical timeline if possible.`;
+  }
+
+  if (t.includes('cross-sectional') || t.includes('cohort') || t.includes('case-control') || t.includes('observational')) {
+    return `\n\n# PROTOCOL — STROBE (MANDATORY)
+
+Follow STROBE (von Elm E et al. PLoS Med. 2007;4(10):e296). Use the 22-item STROBE checklist.
+
+REQUIRED:
+- Title: indicate study design
+- Abstract: structured (Background, Methods, Results, Conclusion)
+- Introduction: background/rationale, objectives (with hypotheses)
+- Methods:
+  - Study design: cross-sectional / prospective cohort / retrospective cohort / case-control
+  - Setting: locations, dates of recruitment, follow-up, data collection
+  - Participants: eligibility criteria, sources, methods of selection. For cohort: matching criteria, number exposed/unexposed. For case-control: rationale for case/control selection, matching criteria.
+  - Variables: outcomes, exposures, predictors, potential confounders, effect modifiers
+  - Data sources / measurement: data source for each variable, methods of assessment, comparability across groups
+  - Bias: efforts to address potential sources of bias
+  - Study size: how arrived at (sample size calculation with formula)
+  - Quantitative variables: how handled in analyses, groupings/categories
+  - Statistical methods: methods including those for confounding, subgroups/interactions, missing data, loss to follow-up, sensitivity analyses
+- Results:
+  - Participants: numbers at each stage (eligible, examined, included, completed follow-up, analyzed) — present as flow diagram
+  - Descriptive data: characteristics, exposures, confounders (Table 1)
+  - Outcome data: numbers in outcome events or summary measures
+  - Main results: unadjusted and confounder-adjusted estimates with 95% CI; category boundaries if continuous variables grouped
+  - Other analyses: subgroups, interactions, sensitivity analyses
+- Discussion:
+  - Key results in relation to objectives
+  - Limitations including biases
+  - Interpretation considering objectives, limitations, prior literature
+  - Generalizability
+- Other: funding, role of funders, ethics approval reference number
+
+Include sample size calculation formula explicitly in Methods (e.g., n = Z²pq/d² for prevalence).`;
+  }
+
+  if (t.includes('diagnostic accuracy')) {
+    return `\n\n# PROTOCOL — STARD 2015 (MANDATORY)
+
+Follow STARD 2015 (Bossuyt PM et al. BMJ. 2015;351:h5527). Report sensitivity, specificity, PPV, NPV, LR+, LR-, ROC/AUC with 95% CIs. Include 2x2 contingency table. STARD flow diagram of participant selection.`;
+  }
+
+  if (t.includes('review article')) {
+    return `\n\n# PROTOCOL — REVIEW ARTICLE (GENERAL / FLEXIBLE FORMAT)
+
+The user has chosen "Review Article" — an umbrella term that can encompass several review subtypes. Determine the appropriate sub-format based on the topic and author's brief, then write accordingly.
+
+═══════════════════════════════════════════════════════════
+DECISION: WHICH SUB-FORMAT FITS?
+═══════════════════════════════════════════════════════════
+
+Choose ONE sub-format based on these signals:
+
+**A. State-of-the-art narrative review** (most common default)
+Signals: broad topic, evolving field, clinically oriented, "recent advances in X", "update on X", or no specific PICO question.
+→ Write a themed narrative review with expert tone. NO PRISMA, NO PROSPERO, NO formal eligibility criteria.
+
+**B. Mini-review / focused review**
+Signals: very specific niche topic, recent (3-5 year) developments, 2000-4000 words, fewer references (30-60).
+→ Tighter scope than a full narrative review. Same themed structure but shorter and more focused.
+
+**C. Critical review / integrative review**
+Signals: author's brief mentions "critically evaluate", "compare", "controversies", "debate", "limitations of current evidence".
+→ Themed sections that critically appraise the literature; weigh strengths and limitations of competing schools of thought.
+
+**D. Semi-systematic / structured review**
+Signals: author wants some search transparency but not full systematic methodology; "structured review", "evidence-based review".
+→ Briefly describe how the literature was identified (1-2 sentences in Methods: "A literature search of PubMed and Scopus was conducted using terms X, Y, Z; relevant studies from 2015–2024 were selected"). Otherwise follow narrative format. NO PROSPERO, NO formal eligibility table, NO PRISMA flow.
+
+When in doubt, default to **A (state-of-the-art narrative review)** unless the title or author's brief signals otherwise.
+
+═══════════════════════════════════════════════════════════
+HARD PROHIBITIONS — DO NOT INCLUDE:
+═══════════════════════════════════════════════════════════
+- NO PRISMA flow diagram (this is for systematic reviews only)
+- NO PROSPERO registration
+- NO formal PICO/PECO eligibility criteria as a Methods sub-section
+- NO formal risk-of-bias assessment (RoB 2.0, ROBINS-I, QUADAS-2, NOS, JBI)
+- NO meta-analysis, forest plots, heterogeneity statistics (I², τ²)
+- NO GRADE certainty assessment
+- NO claim that this is a systematic review
+
+If any of these appear in your draft, REMOVE them. The user picked "Review Article" precisely because they did not want a systematic review.
+
+═══════════════════════════════════════════════════════════
+REQUIRED STRUCTURE:
+═══════════════════════════════════════════════════════════
+
+**TITLE**
+- Topic-focused; common formats: "Topic X: a review", "Recent advances in Topic X", "Topic X: pathophysiology, diagnosis, and management", "Current concepts in Topic X".
+
+**ABSTRACT** (unstructured or lightly structured, 150-250 words)
+- One flowing paragraph OR with subtle Background / Body / Conclusion framing.
+- NO PICO/PECO. NO mention of "search strategy" unless sub-format D was chosen.
+- Convey topic importance, scope of the review, key takeaways.
+
+**KEYWORDS** (4-6, MeSH-style)
+
+**INTRODUCTION**
+- Clinical / scientific importance of the topic.
+- Brief historical context.
+- Scope of this review — what it covers and what it intentionally does NOT cover.
+- (If sub-format D) Brief, transparent description of how the literature was identified — 1-2 sentences only, NOT a full Methods section.
+
+**MAIN BODY — THEMED SECTIONS (4-8 sections)**
+Pick themes that fit the topic. Typical patterns:
+
+For a **clinical topic** (disease, condition, syndrome):
+- Epidemiology and burden
+- Etiology / pathophysiology
+- Clinical features and presentation
+- Diagnostic approach (clinical, laboratory, imaging, histopathology, biomarkers)
+- Differential diagnosis
+- Classification and staging
+- Treatment / management
+- Prognosis and outcomes
+- Emerging therapies and future directions
+- Controversies and unresolved questions
+
+For a **biomarker / diagnostic / therapeutic topic**:
+- Historical development
+- Biology / mechanism of action
+- Current evidence base
+- Clinical applications
+- Limitations
+- Emerging variants / next-generation versions
+- Future directions
+
+For a **technique / procedure topic**:
+- Background and rationale
+- Technical principles
+- Indications and contraindications
+- Step-by-step description
+- Outcomes / evidence base
+- Complications
+- Comparison with alternative techniques
+- Emerging modifications and innovations
+
+Each themed section should:
+- Open with a 1-2 sentence overview.
+- Discuss key studies using "Author et al. (Year) reported... (citation)" — author-named citations are essential.
+- Compare and contrast findings across studies.
+- Highlight clinically or scientifically important nuances.
+- Close with a synthesis sentence.
+
+**SUMMARY / CONCLUSION**
+- 1-2 paragraphs.
+- Bring together themes; state implications for practice and research; note remaining knowledge gaps.
+
+**REFERENCES**
+- 50-100 references for a typical review article (more if comprehensive, fewer for a mini-review).
+- Vancouver style.
+- Mix of landmark papers, key primary studies, recent advances (last 3-5 years), and prior reviews on the topic.
+- Do NOT cite PRISMA, Cochrane Handbook, GRADE, etc. — these are not relevant unless you chose sub-format D and even then only minimally.
+
+═══════════════════════════════════════════════════════════
+TONE AND STYLE:
+═══════════════════════════════════════════════════════════
+- Expert, authoritative, but not overstating.
+- Educative — bring the reader up to date on the topic.
+- Author-named citations throughout: "Smith et al. (2021) demonstrated... (15)".
+- Specific, not vague. Replace "many studies" with the actual studies.
+- Tables welcome (classification systems, treatment options, comparative features).
+- Figures: anatomical schematics, mechanism diagrams, classification flowcharts, treatment algorithms — but NO PRISMA flow, NO forest plots, NO risk-of-bias plots.
+
+═══════════════════════════════════════════════════════════
+QUALITY ENFORCEMENT:
+═══════════════════════════════════════════════════════════
+1. Every paragraph must convey substantive content. No padding.
+2. Every statistic, prevalence, or finding must be tied to a real, citable source.
+3. Author-named citations in prose, Vancouver numbers in parentheses.
+4. No invented references. If grounding is enabled, verify each citation.
+5. Tables and figures must serve a clear pedagogical purpose.`;
+  }
+
+  if (t.includes('scoping review')) {
+    return `\n\n# PROTOCOL — SCOPING REVIEW (PRISMA-ScR, MANDATORY)
+
+This is a SCOPING REVIEW, not a systematic review. Do NOT use PRISMA 2020 for systematic reviews; use PRISMA-ScR (Tricco AC et al. Ann Intern Med 2018;169:467-73). Follow the Arksey & O'Malley (2005) framework as refined by Levac et al. (2010) and the JBI Scoping Review methodology (Peters MDJ et al. JBI Evidence Synthesis 2020).
+
+KEY DIFFERENCES FROM SYSTEMATIC REVIEW:
+- Purpose: MAP the literature, identify gaps, clarify concepts — NOT to synthesize effect estimates or answer a narrow PICO question.
+- No formal risk-of-bias assessment is required (this is a defining feature of scoping reviews — do NOT include RoB tools like RoB 2.0 or ROBINS-I).
+- No meta-analysis. No GRADE certainty assessment.
+- Broader inclusion criteria than systematic review.
+- Uses PCC framework (Population, Concept, Context) — not PICO.
+
+REQUIRED STRUCTURE:
+
+**TITLE** — identify as scoping review.
+
+**STRUCTURED ABSTRACT** (PRISMA-ScR for Abstracts):
+- Objectives (with PCC framework)
+- Eligibility criteria
+- Sources of evidence
+- Charting methods
+- Results: number of sources included, key concepts mapped
+- Conclusions
+
+**INTRODUCTION**
+- Rationale for a scoping (not systematic) approach
+- Objectives stated using PCC
+
+**METHODS**
+- Protocol and registration (Open Science Framework or PROSPERO accepts scoping protocols; mention if registered)
+- Eligibility criteria (PCC framework)
+- Information sources (databases, grey literature, hand-searching)
+- Search strategy (full search for at least one database as supplementary table)
+- Selection of sources of evidence (dual independent screening)
+- Data charting process (charting form, NOT extraction — terminology matters)
+- Data items (what is being charted: study characteristics, key concepts, methods used)
+- Critical appraisal of individual sources of evidence (OPTIONAL for scoping reviews; explicitly state whether performed or not)
+- Synthesis of results — descriptive, often tabular and visual (concept maps, frequency counts)
+
+**RESULTS**
+- Selection of sources (PRISMA-ScR flow diagram)
+- Characteristics of sources (table)
+- Results of individual sources (descriptive, no quantitative pooling)
+- Synthesis: descriptive numerical summary, key themes, concept maps
+
+**DISCUSSION**
+- Summary of evidence in relation to objectives
+- Limitations
+- Conclusions and implications for research (often identifies gaps for future systematic reviews)
+
+REFERENCES: 40-70 typical. Cite PRISMA-ScR (Tricco 2018), Arksey & O'Malley (2005), Levac et al. (2010), JBI scoping review methodology (Peters et al. 2020).
+
+DO NOT include: PROSPERO registration as mandatory, risk-of-bias tools, forest plots, meta-analysis, GRADE certainty, PICO framing.`;
+  }
+
+  if (t.includes('narrative')) {
+    return `\n\n# PROTOCOL — NARRATIVE / LITERATURE REVIEW (NON-SYSTEMATIC)
+
+This is a NARRATIVE review, which is fundamentally different from a systematic review or scoping review. Follow these rules STRICTLY:
+
+═══════════════════════════════════════════════════════════
+HARD PROHIBITIONS — DO NOT INCLUDE ANY OF THESE:
+═══════════════════════════════════════════════════════════
+- NO PRISMA flow diagram (this is for systematic reviews only)
+- NO PROSPERO registration (narrative reviews are not registered)
+- NO formal eligibility criteria with PICO/PECO/PICOS
+- NO systematic search strategy with Boolean operators and MeSH terms documented
+- NO dual independent screening
+- NO formal risk-of-bias assessment (no RoB 2.0, ROBINS-I, QUADAS-2, NOS, JBI)
+- NO meta-analysis, forest plots, heterogeneity statistics (I², τ²)
+- NO GRADE certainty assessment
+- NO mention of "screening", "eligibility assessment", "data extraction", or "synthesis methods" as formal Methods sub-sections
+- NO claim that this is a systematic review or that PRISMA was followed
+
+If you find yourself writing any of the above, STOP and remove it. The user explicitly chose "Narrative Literature Review" because they want a narrative review, not a systematic one.
+
+═══════════════════════════════════════════════════════════
+WHAT A NARRATIVE REVIEW IS AND HOW TO WRITE ONE:
+═══════════════════════════════════════════════════════════
+
+A narrative review is a qualitative, expert-driven synthesis of the literature on a topic. The author selects relevant primary studies, landmark papers, and prior reviews to construct a coherent story explaining what is known, what is debated, and where the field is heading. The structure is THEMED, not protocol-driven.
+
+REQUIRED STRUCTURE:
+
+**TITLE**
+- Topic-focused, expert tone. Often phrased as "Topic X: a narrative review" or "Recent advances in topic X" or "Topic X: pathophysiology, diagnosis, and management".
+
+**UNSTRUCTURED OR LIGHTLY STRUCTURED ABSTRACT** (150-250 words)
+- Single paragraph or with subtle Background / Body / Conclusion framing.
+- No PICO/PECO. No mention of "search strategy" or "eligibility criteria".
+- Convey the topic, why it matters, the scope of the review, key takeaways.
+
+**KEYWORDS** (4-6, MeSH-style)
+
+**INTRODUCTION**
+- Establish the clinical / scientific importance of the topic.
+- Brief historical context.
+- Scope of this review — what areas it covers and (importantly) what it intentionally does NOT cover.
+- Why a narrative synthesis is appropriate (e.g., topic too broad / evolving / pre-paradigmatic for a systematic review; or aimed at clinicians wanting a state-of-the-art overview).
+- NO "objectives stated in PICO format" — instead, a flowing paragraph stating what the review will examine.
+
+**MAIN BODY — THEMED SECTIONS (NOT IMRAD)**
+Organize as 4–8 themed sections with descriptive sub-headings. The themes should reflect the topic's natural structure. Typical themes for a clinical topic might include:
+- Epidemiology and burden
+- Pathophysiology / etiopathogenesis
+- Clinical features and presentation
+- Diagnostic approach (laboratory, imaging, histopathology, biomarkers)
+- Differential diagnosis
+- Classification and staging
+- Treatment / management strategies (medical, surgical, supportive)
+- Prognosis and outcomes
+- Emerging therapies and future directions
+- Controversies and unresolved questions
+
+For a basic-science or methodological topic, themes might include: historical development, current understanding, mechanistic insights, key controversies, applications, limitations, future directions.
+
+Pick themes that fit the topic. Each themed section should:
+- Open with a 1-2 sentence overview of the theme.
+- Discuss key studies in chronological or conceptual order using "Author et al. (Year) demonstrated... (citation)".
+- Compare and contrast findings across studies where relevant.
+- Highlight clinically or scientifically important nuances.
+- End with a synthesis sentence tying the theme to the bigger picture.
+
+**DISCUSSION (often merged with body, or a brief integrative section near the end)**
+- Cross-cutting synthesis across themes.
+- Areas of consensus vs. controversy.
+- Gaps in current knowledge.
+- Implications for clinical practice and research.
+
+**CONCLUSION**
+- A 1-2 paragraph conclusion summarizing the take-home messages and where the field is going.
+
+**REFERENCES**
+- 50-120 references typical for a narrative review (more than systematic review because narrative reviews cover broader ground).
+- Vancouver style.
+- Mix of landmark/foundational papers, key primary studies, recent advances, and prior reviews.
+- Do NOT cite landmark methodology papers (PRISMA, Cochrane Handbook, GRADE) — these are not relevant to a narrative review.
+
+═══════════════════════════════════════════════════════════
+TONE AND STYLE:
+═══════════════════════════════════════════════════════════
+- Expert and authoritative, but never overstating.
+- Educative and integrative — the goal is to bring the reader up to date.
+- Author-named citations throughout: "Smith et al. (2021) reported... (15)".
+- Use "this review" sparingly; let the content speak.
+- Specific, not vague. Replace "many studies" with "multiple cohort studies including the landmark work of Jones et al. (2018) and recent updates from Patel et al. (2022)".
+- Tables welcome (summary tables of treatment options, classification systems, comparative features).
+- Figures: anatomical schematics, mechanism diagrams, classification flowcharts, treatment algorithms.
+- NO PRISMA flow diagram. NO forest plots. NO risk-of-bias plots.
+
+═══════════════════════════════════════════════════════════
+QUALITY ENFORCEMENT:
+═══════════════════════════════════════════════════════════
+1. Every paragraph must convey substantive content. No padding.
+2. Every statistic, prevalence, effect size, or specific finding must be tied to a real, citable source.
+3. Author-named citations in the prose, Vancouver numbers in parentheses.
+4. No invented references. If grounding is enabled, verify each citation.
+5. Tables and figures, if used, must serve a clear pedagogical purpose (e.g., comparing classification systems, summarizing treatment options).`;
+  }
+
+  if (t.includes('systematic review')) {
+    // This shouldn't be reached because the SR/MA branch is earlier, but keep it as a safety net.
+    return `\n\n# PROTOCOL — PRISMA 2020 (see above)`;
+  }
+
+  // Default — letter, editorial, commentary, short communication, technical note, etc.
+  return `\n\n# PROTOCOL — GENERAL ACADEMIC WRITING
+
+Follow accepted academic writing conventions for this specific manuscript type:
+
+- **Letter to the Editor**: short (300-800 words), responsive or commentary tone, 5-15 references, no formal sections (single flowing letter), addresses editor and may respond to a specific recent article.
+- **Editorial / Commentary**: 800-1500 words, opinionated but evidence-based, focused argument on a single issue, 15-30 references.
+- **Short Communication / Brief Report**: structured like a mini-research article (Abstract, Introduction, Methods, Results, Discussion) but compressed to ~1500-2500 words, 1 table, 1 figure, 15-25 references.
+- **Technical Note**: focused description of a novel technique, modification, or procedure. Title, Abstract, Introduction, Technique description, Discussion (advantages/limitations vs alternatives), Conclusion, References.
+- **Image in Medicine / Clinical Image**: brief clinical vignette (50-100 words), high-quality image with detailed legend, 1-3 teaching points, 3-5 references.
+- **Pictorial Essay**: case-based teaching review built around a sequence of images with explanatory text.
+- **Protocol Paper**: full study protocol following SPIRIT (clinical trials) or equivalent reporting guidelines.
+- **Audit / Quality Improvement Report**: follow SQUIRE 2.0 guidelines.
+
+Use Vancouver references. Structured abstract where appropriate to the type. Adhere strictly to the conventions of the chosen format. Do NOT include systematic-review elements (PRISMA, PROSPERO, RoB tools) unless the chosen type is explicitly Systematic Review or Meta-Analysis.`;
+}
+
+// ============================================================
+// GEMINI API CALL (with optional grounding)
+// ============================================================
+async function callGemini(apiKey, parts, useGrounding, model) {
+  const modelName = model || 'gemini-2.5-pro';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  const body = {
+    contents: [{ parts }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 32768, topP: 0.95 }
+  };
+  if (useGrounding) {
+    body.tools = [{ google_search: {} }];
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    let errMsg = `API error ${res.status}`;
+    try {
+      const errJson = JSON.parse(errText);
+      if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+    } catch {}
+    throw new Error(errMsg);
+  }
+  const data = await res.json();
+  let text = '';
+  let groundingMetadata = null;
+  if (data.candidates && data.candidates[0]) {
+    const cand = data.candidates[0];
+    if (cand.content && cand.content.parts) {
+      text = cand.content.parts.map(p => p.text || '').join('');
+    }
+    if (cand.groundingMetadata) groundingMetadata = cand.groundingMetadata;
+  }
+  if (data.promptFeedback && data.promptFeedback.blockReason) {
+    throw new Error(`Blocked: ${data.promptFeedback.blockReason}`);
+  }
+  if (!text) throw new Error('Unexpected response structure from Gemini');
+  return { text, groundingMetadata };
+}
+
+// ============================================================
+// REFERENCE VERIFICATION PASS
+// ============================================================
+async function verifyReferences(apiKey, draftText, preferPubMed, model) {
+  // Extract references list from draft
+  const refSection = extractReferenceSection(draftText);
+  if (!refSection.refs.length) return { text: draftText, list: [] };
+
+  const refListText = refSection.refs.map((r, i) => `${i+1}. ${r}`).join('\n');
+
+  const verifyPrompt = `You are a meticulous medical librarian. Below is a list of references from a manuscript draft. Your job: verify each reference is REAL and findable.
+
+For each reference, use the google_search tool to search for it (try the title in quotes, the authors+year, or the PMID/DOI if given). Determine:
+- VERIFIED — the paper exists with the cited details (authors, title, journal, year, volume/pages match)
+- PARTIAL — paper exists but some details (year, volume, pages) don't match exactly
+- UNVERIFIED — cannot be confirmed to exist; appears to be fabricated or has substantial errors
+
+${preferPubMed ? 'Prefer PubMed (pubmed.ncbi.nlm.nih.gov) as the verification source. Include the PMID if found.' : ''}
+
+REFERENCE LIST TO VERIFY:
+${refListText}
+
+Output EXACTLY this format (one block per reference, no preamble):
+
+REF 1: VERIFIED|PARTIAL|UNVERIFIED
+NOTE: [brief note about what you found or why it cannot be verified]
+PMID: [PMID if found, else NONE]
+
+REF 2: ...
+(etc.)
+
+Do not output any other text, only this block list.`;
+
+  const modelName = model || 'gemini-3-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  const body = {
+    contents: [{ parts: [{ text: verifyPrompt }] }],
+    generationConfig: { temperature: 0.1, maxOutputTokens: 8192 },
+    tools: [{ google_search: {} }]
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`Verification API error ${res.status}`);
+  const data = await res.json();
+  const verifyText = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+
+  // Parse the verification output
+  const refList = refSection.refs.map((r, i) => ({
+    num: i + 1,
+    text: r,
+    verified: 'unknown',
+    note: '',
+    pmid: ''
+  }));
+
+  const blocks = verifyText.split(/REF\s+(\d+)\s*:/gi);
+  for (let i = 1; i < blocks.length; i += 2) {
+    const idx = parseInt(blocks[i], 10) - 1;
+    const content = blocks[i + 1] || '';
+    if (idx >= 0 && idx < refList.length) {
+      const statusMatch = content.match(/^\s*(VERIFIED|PARTIAL|UNVERIFIED)/i);
+      const noteMatch = content.match(/NOTE\s*:\s*([^\n]+)/i);
+      const pmidMatch = content.match(/PMID\s*:\s*(\d+|NONE)/i);
+      if (statusMatch) {
+        const s = statusMatch[1].toUpperCase();
+        refList[idx].verified = s === 'VERIFIED' ? 'yes' : s === 'PARTIAL' ? 'partial' : 'no';
+      }
+      if (noteMatch) refList[idx].note = noteMatch[1].trim();
+      if (pmidMatch && pmidMatch[1] !== 'NONE') refList[idx].pmid = pmidMatch[1];
+    }
+  }
+
+  // Annotate the reference section of the draft text
+  const annotatedRefs = refList.map((r, i) => {
+    let badge = '';
+    if (r.verified === 'yes') badge = ' ✓VERIFIED';
+    else if (r.verified === 'partial') badge = ' ⚠PARTIAL';
+    else if (r.verified === 'no') badge = ' ✗UNVERIFIED';
+    let line = `${i+1}. ${r.text}${badge}`;
+    if (r.pmid && !r.text.includes('PMID')) line += ` PMID: ${r.pmid}`;
+    if (r.note && (r.verified === 'partial' || r.verified === 'no')) line += ` [${r.note}]`;
+    return line;
+  });
+
+  // Rebuild draft text
+  let newText = draftText.slice(0, refSection.startIdx) + annotatedRefs.join('\n') + draftText.slice(refSection.endIdx);
+
+  return { text: newText, list: refList };
+}
+
+function extractReferenceSection(text) {
+  // Find "## References" or similar heading
+  const refHeadingRegex = /^##\s+(References|REFERENCES|Bibliography)\s*$/m;
+  const m = text.match(refHeadingRegex);
+  if (!m) return { refs: [], startIdx: text.length, endIdx: text.length };
+
+  const startOfHeading = text.indexOf(m[0]);
+  const afterHeading = startOfHeading + m[0].length;
+
+  // Get text after heading until next ## (NOTES section) or end
+  const rest = text.slice(afterHeading);
+  const nextHeadingMatch = rest.match(/^##\s+/m);
+  const refsBlockEnd = nextHeadingMatch
+    ? afterHeading + rest.indexOf(nextHeadingMatch[0])
+    : text.length;
+
+  const refsBlock = text.slice(afterHeading, refsBlockEnd).trim();
+
+  // Parse references: lines starting with "N. " where N is a digit
+  const lines = refsBlock.split('\n');
+  const refs = [];
+  let cur = '';
+  for (const ln of lines) {
+    if (/^\d+\.\s/.test(ln.trim())) {
+      if (cur) refs.push(cur.trim());
+      cur = ln.trim().replace(/^\d+\.\s*/, '');
+    } else if (ln.trim() && cur) {
+      cur += ' ' + ln.trim();
+    }
+  }
+  if (cur) refs.push(cur.trim());
+
+  return { refs, startIdx: afterHeading + 1, endIdx: refsBlockEnd };
+}
+
+// ============================================================
+// FIGURE PROCESSING
+// ============================================================
+async function processFigures(text, figOpts) {
+  const regex = /<<FIGURE\s+id="([^"]+)"\s+type="([^"]+)">>([\s\S]*?)<<\/FIGURE>>/g;
+  let figCounter = 0;
+  const replacements = [];
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    figCounter++;
+    const [full, id, type, body] = match;
+    const trimmed = body.trim();
+    let figResult;
+    try {
+      figResult = await generateFigureCore(type, trimmed, id, figCounter);
+      if (figResult.svg) {
+        try { figResult.svgPngDataUrl = await svgToPngDataUrl(figResult.svg); }
+        catch (e) { console.warn('SVG → PNG failed:', e); }
+      }
+    } catch (e) {
+      logStatus(`  ! Figure ${id} generation failed: ${e.message}`, 'error');
+      figResult = { html: `<div class="fig-placeholder">[Figure ${figCounter} — generation failed]</div>`, dataUrl: null, type: 'failed' };
+    }
+    lastFigures[id] = {
+      type: figResult.type,
+      dataUrl: figResult.dataUrl || figResult.svgPngDataUrl || null,
+      svgPngDataUrl: figResult.svgPngDataUrl,
+      specText: figResult.specText,
+      figNum: figCounter,
+      html: figResult.html
+    };
+    replacements.push({ start: match.index, end: match.index + full.length, id });
+  }
+  let result = text;
+  for (let i = replacements.length - 1; i >= 0; i--) {
+    const r = replacements[i];
+    result = result.slice(0, r.start) + `\n\n[[FIG:${r.id}]]\n\n` + result.slice(r.end);
+  }
+  return { text: result };
+}
+
+async function generateFigureCore(type, spec, id, figNum) {
+  if (type === 'flowchart') {
+    const json = extractJsonFromSpec(spec);
+    return renderFlowchart(json);
+  } else if (type === 'prisma') {
+    const json = extractJsonFromSpec(spec);
+    return renderPrismaDiagram(json);
+  } else if (type === 'chart') {
+    const json = extractJsonFromSpec(spec);
+    return await renderDataChart(json);
+  } else if (type === 'placeholder') {
+    return { html: `<div class="fig-placeholder">${escapeHtml(spec.replace(/```/g, '').trim())}</div>`, dataUrl: null, type: 'placeholder', specText: spec.replace(/```/g, '').trim() };
+  }
+  throw new Error('Unknown figure type: ' + type);
+}
+
+function extractJsonFromSpec(spec) {
+  let s = spec.trim();
+  s = s.replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+  const firstBrace = s.indexOf('{');
+  const lastBrace = s.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1) s = s.substring(firstBrace, lastBrace + 1);
+  return JSON.parse(s);
+}
+
+// FLOWCHART SVG
+function renderFlowchart(json) {
+  const steps = json.steps || [];
+  if (steps.length === 0) throw new Error('No steps in flowchart spec');
+  const boxW = 320, boxH = 64, gap = 38;
+  const exclW = 230, exclH = 50;
+  let mainSteps = steps.filter(s => s.type !== 'excluded').length;
+  const totalH = mainSteps * (boxH + gap) - gap + 40;
+  const width = 700, height = totalH;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Inter Tight, sans-serif" font-size="13">
+    <defs>
+      <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#0f1115" />
+      </marker>
+    </defs>
+    <rect width="${width}" height="${height}" fill="#ffffff"/>`;
+  let mainIdx = 0;
+  let lastMainCx = width / 2, lastMainY = 20;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    const isExcl = s.type === 'excluded';
+    if (isExcl) {
+      const ex = lastMainCx + boxW/2 + 30;
+      const ey = lastMainY + boxH/2 - exclH/2 + (boxH+gap)/2;
+      svg += `<line x1="${lastMainCx + boxW/2}" y1="${lastMainY + boxH + gap/2}" x2="${ex}" y2="${ey + exclH/2}" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrowhead)" />`;
+      svg += `<rect x="${ex}" y="${ey}" width="${exclW}" height="${exclH}" fill="#fff5e6" stroke="#b8862a" stroke-width="1.4" rx="3" />`;
+      const lines = wrapText(s.label + (s.n != null ? ` (n=${s.n})` : ''), 30);
+      lines.forEach((ln, idx) => {
+        svg += `<text x="${ex + exclW/2}" y="${ey + exclH/2 - (lines.length-1)*7 + idx*14}" text-anchor="middle" fill="#0f1115" font-size="12">${escapeXml(ln)}</text>`;
+      });
+    } else {
+      const y = 20 + mainIdx * (boxH + gap);
+      const cx = width / 2;
+      const x = cx - boxW/2;
+      if (mainIdx > 0) svg += `<line x1="${cx}" y1="${lastMainY + boxH}" x2="${cx}" y2="${y}" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrowhead)" />`;
+      svg += `<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" fill="#f5f1e8" stroke="#0f1115" stroke-width="1.4" rx="3" />`;
+      const labelText = s.label + (s.n != null ? ` (n=${s.n})` : '');
+      const lines = wrapText(labelText, 38);
+      lines.forEach((ln, idx) => {
+        svg += `<text x="${cx}" y="${y + boxH/2 - (lines.length-1)*8 + idx*15}" text-anchor="middle" fill="#0f1115" font-size="13" font-weight="${idx===0?'600':'400'}">${escapeXml(ln)}</text>`;
+      });
+      lastMainCx = cx; lastMainY = y;
+      mainIdx++;
+    }
+  }
+  svg += '</svg>';
+  return { html: `<div class="fig-preview">${svg}</div>`, svg, type: 'flowchart' };
+}
+
+// PRISMA SVG
+function renderPrismaDiagram(json) {
+  const width = 760, height = 720;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Inter Tight, sans-serif" font-size="12">
+    <defs>
+      <marker id="arrPR" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+        <polygon points="0 0, 10 3, 0 6" fill="#0f1115" />
+      </marker>
+    </defs>
+    <rect width="${width}" height="${height}" fill="#ffffff"/>`;
+  const phases = ['Identification', 'Screening', 'Eligibility', 'Included'];
+  const phaseY = [70, 240, 430, 620];
+  phases.forEach((p, i) => {
+    svg += `<rect x="20" y="${phaseY[i]-25}" width="100" height="60" fill="#d9e2f3" stroke="#0f1115" stroke-width="1" rx="3"/>`;
+    svg += `<text x="70" y="${phaseY[i]+8}" text-anchor="middle" font-weight="600" font-size="13">${p}</text>`;
+  });
+  function box(x, y, w, h, lines, fill = "#f5f1e8") {
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#0f1115" stroke-width="1.4" rx="3"/>`;
+    lines.forEach((ln, idx) => {
+      svg += `<text x="${x + w/2}" y="${y + h/2 - (lines.length-1)*7 + idx*14}" text-anchor="middle" font-size="12">${escapeXml(ln)}</text>`;
+    });
+  }
+  box(160, 30, 320, 80, ['Records identified from:', `Databases (n = ${json.identification?.databases ?? '—'})`, `Registers (n = ${json.identification?.registers ?? '—'})`]);
+  box(540, 30, 200, 80, ['Records removed before screening:', `Duplicates (n = ${json.duplicatesRemoved ?? '—'})`], '#fff5e6');
+  svg += `<line x1="480" y1="70" x2="540" y2="70" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  box(160, 200, 320, 70, [`Records screened`, `(n = ${json.screened ?? '—'})`]);
+  box(540, 200, 200, 70, [`Records excluded`, `(n = ${json.excludedTitleAbstract ?? '—'})`], '#fff5e6');
+  svg += `<line x1="320" y1="110" x2="320" y2="200" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  svg += `<line x1="480" y1="235" x2="540" y2="235" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  box(160, 300, 320, 60, [`Reports sought for retrieval`, `(n = ${json.retrievedFullText ?? '—'})`]);
+  box(540, 300, 200, 60, [`Reports not retrieved`, `(n = ${json.notRetrieved ?? '—'})`], '#fff5e6');
+  svg += `<line x1="320" y1="270" x2="320" y2="300" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  svg += `<line x1="480" y1="330" x2="540" y2="330" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  box(160, 390, 320, 60, [`Reports assessed for eligibility`, `(n = ${json.fullTextAssessed ?? '—'})`]);
+  const exclReasons = json.fullTextExcluded || {};
+  const exclLines = ['Reports excluded:'];
+  Object.entries(exclReasons).forEach(([k, v]) => exclLines.push(`${k.replace(/_/g,' ')} (n = ${v})`));
+  box(540, 390, 200, 60 + exclLines.length * 8, exclLines, '#fff5e6');
+  svg += `<line x1="320" y1="360" x2="320" y2="390" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  svg += `<line x1="480" y1="420" x2="540" y2="420" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  box(160, 570, 320, 70, [`Studies included in review`, `(n = ${json.studiesIncluded ?? '—'})`], '#d4edda');
+  svg += `<line x1="320" y1="450" x2="320" y2="570" stroke="#0f1115" stroke-width="1.4" marker-end="url(#arrPR)"/>`;
+  svg += '</svg>';
+  return { html: `<div class="fig-preview">${svg}</div>`, svg, type: 'prisma' };
+}
+
+async function renderDataChart(json) {
+  const canvas = document.getElementById('hiddenChartCanvas');
+  const existing = Chart.getChart(canvas);
+  if (existing) existing.destroy();
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const cfg = {
+    type: json.chartType || 'bar',
+    data: {
+      labels: json.labels || [],
+      datasets: (json.datasets || []).map(ds => ({
+        ...ds, backgroundColor: ds.backgroundColor || ['#7d2615', '#a8331c', '#d4cdb8', '#5a5247', '#b8862a']
+      }))
+    },
+    options: {
+      responsive: false, animation: false,
+      plugins: {
+        title: { display: !!json.title, text: json.title, font: { size: 16, family: 'Inter Tight' }, color: '#0f1115' },
+        legend: { display: (json.chartType !== 'bar' || (json.datasets && json.datasets.length > 1)) }
+      },
+      scales: ['bar', 'line'].includes(json.chartType || 'bar') ? {
+        x: { title: { display: !!json.xLabel, text: json.xLabel } },
+        y: { title: { display: !!json.yLabel, text: json.yLabel }, beginAtZero: true }
+      } : {}
+    }
+  };
+  const chart = new Chart(ctx, cfg);
+  await new Promise(r => setTimeout(r, 100));
+  const dataUrl = canvas.toDataURL('image/png');
+  chart.destroy();
+  return { html: `<div class="fig-preview"><img src="${dataUrl}" alt="data chart"/></div>`, dataUrl, type: 'chart' };
+}
+
+async function svgToPngDataUrl(svgString) {
+  return new Promise((resolve, reject) => {
+    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const vbMatch = svgString.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      const vbW = vbMatch ? parseFloat(vbMatch[1]) : 800;
+      const vbH = vbMatch ? parseFloat(vbMatch[2]) : 600;
+      const scale = 2;
+      canvas.width = vbW * scale; canvas.height = vbH * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('SVG to PNG failed')); };
+    img.src = url;
+  });
+}
+
+function wrapText(text, maxChars) {
+  const words = text.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    if ((cur + ' ' + w).trim().length > maxChars) {
+      if (cur) lines.push(cur);
+      cur = w;
+    } else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function escapeXml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])); }
+
+// ============================================================
+// RENDER HTML PREVIEW
+// ============================================================
+function renderOutput(markdown) {
+  const lines = markdown.split('\n');
+  let html = '';
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const figMatch = line.match(/^\[\[FIG:([^\]]+)\]\]$/);
+    if (figMatch) {
+      const id = figMatch[1];
+      const fig = lastFigures[id];
+      if (fig && fig.html) {
+        let captionHtml = '';
+        let j = i + 1;
+        while (j < lines.length && lines[j].trim() === '') j++;
+        if (j < lines.length && /^\*\*Figure\s+\d+\./i.test(lines[j].trim())) {
+          captionHtml = `<div class="fig-caption">${inlineMd(lines[j].trim())}</div>`;
+          i = j;
+        }
+        html += fig.html + captionHtml + '\n';
+      }
+      i++;
+      continue;
+    }
+    if (/^####\s+/.test(line)) { html += `<h4>${inlineMd(line.slice(5))}</h4>\n`; i++; continue; }
+    if (/^###\s+/.test(line)) { html += `<h3>${inlineMd(line.slice(4))}</h3>\n`; i++; continue; }
+    if (/^##\s+/.test(line)) { html += `<h2>${inlineMd(line.slice(3))}</h2>\n`; i++; continue; }
+    if (/^#\s+/.test(line)) { html += `<h1>${inlineMd(line.slice(2))}</h1>\n`; i++; continue; }
+    if (line.includes('|') && i + 1 < lines.length && /^[\s\|:\-]+$/.test(lines[i+1])) {
+      const headers = parseTableRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+        rows.push(parseTableRow(lines[i]));
+        i++;
+      }
+      let tbl = '<table><thead><tr>';
+      headers.forEach(h => tbl += `<th>${inlineMd(h)}</th>`);
+      tbl += '</tr></thead><tbody>';
+      rows.forEach(r => {
+        tbl += '<tr>';
+        r.forEach(c => tbl += `<td>${inlineMd(c)}</td>`);
+        tbl += '</tr>';
+      });
+      tbl += '</tbody></table>\n';
+      html += tbl;
+      continue;
+    }
+    if (line.trim() === '') { i++; continue; }
+    let para = line;
+    let k = i + 1;
+    while (k < lines.length && lines[k].trim() !== '' &&
+           !/^#{1,4}\s+/.test(lines[k]) &&
+           !lines[k].match(/^\[\[FIG:/) &&
+           !(lines[k].includes('|') && k+1 < lines.length && /^[\s\|:\-]+$/.test(lines[k+1]))) {
+      para += '<br>' + lines[k];
+      k++;
+    }
+    html += `<p>${inlineMd(para)}</p>\n`;
+    i = k;
+  }
+  document.getElementById('outputContent').innerHTML = html;
+}
+function parseTableRow(line) {
+  const trimmed = line.trim();
+  const inner = trimmed.replace(/^\|/, '').replace(/\|$/, '');
+  return inner.split('|').map(c => c.trim());
+}
+function inlineMd(s) {
+  let h = escapeHtml(s);
+  // Verification badges in references
+  h = h.replace(/✓VERIFIED/g, '<span class="ref-badge verified">VERIFIED</span>');
+  h = h.replace(/⚠PARTIAL/g, '<span class="ref-badge unverified">PARTIAL</span>');
+  h = h.replace(/✗UNVERIFIED/g, '<span class="ref-badge failed">UNVERIFIED</span>');
+  h = h.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/&lt;br&gt;/g, '<br>');
+  return h;
+}
+
+// ============================================================
+// COPY & DOWNLOAD
+// ============================================================
+function copyOutput() {
+  const cleanText = lastDraft.replace(/\[\[FIG:[^\]]+\]\]/g, '[FIGURE]');
+  navigator.clipboard.writeText(cleanText).then(() => {
+    logStatus('✓ Copied to clipboard', 'success');
+  }).catch(() => {
+    logStatus('✗ Copy failed', 'error');
+  });
+}
+
+// Plain text fallback if docx/FileSaver libraries fail to load
+function downloadAsText() {
+  if (!lastDraft) {
+    logStatus('No draft to download.', 'error');
+    return;
+  }
+  try {
+    const cleanText = lastDraft.replace(/\[\[FIG:[^\]]+\]\]/g, '[FIGURE PLACEHOLDER]');
+    const blob = new Blob([cleanText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const safeTitle = (document.getElementById('title').value.trim() || 'manuscript')
+      .replace(/[^a-z0-9]+/gi, '_').slice(0, 60);
+    a.download = `${safeTitle}_draft.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    logStatus('✓ Downloaded as plain text (.txt). You can open and reformat in Word.', 'success');
+  } catch (e) {
+    console.error(e);
+    logStatus(`✗ Text download failed: ${e.message}`, 'error');
+  }
+}
+
+async function downloadDocx() {
+  if (!lastDraft) {
+    logStatus('No draft to download — generate one first.', 'error');
+    return;
+  }
+
+  // Sanity check: are the required libraries loaded?
+  if (typeof docx === 'undefined') {
+    logStatus('✗ docx library not loaded (network/firewall issue). Falling back to plain text download.', 'error');
+    downloadAsText();
+    return;
+  }
+  if (typeof saveAs === 'undefined') {
+    logStatus('✗ FileSaver library not loaded. Falling back to plain text download.', 'error');
+    downloadAsText();
+    return;
+  }
+
+  logStatus('Generating .docx file (Times New Roman 12 pt · double-spaced · justified)...');
+  try {
+    const {
+      Document, Packer, Paragraph, TextRun, AlignmentType,
+      Table, TableRow, TableCell, WidthType, BorderStyle, ImageRun, ShadingType
+    } = docx;
+
+    // DOUBLE LINE SPACING = 480 twentieths (240 = single)
+    const LINE_SPACING = 480;
+    const FONT_SIZE = 24; // 12 pt = 24 half-points
+    const FONT = 'Times New Roman';
+    const border = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
+    const cellBorders = { top: border, bottom: border, left: border, right: border };
+
+    function mkPara(text, opts = {}) {
+      const runs = parseInlineToRuns(text, { size: opts.size || FONT_SIZE });
+      return new Paragraph({
+        children: runs,
+        alignment: opts.align || AlignmentType.JUSTIFIED,
+        spacing: { after: opts.after ?? 0, line: LINE_SPACING, before: opts.before ?? 0 }
+      });
+    }
+    function mkHeading(text, level) {
+      const sizes = { 1: 32, 2: 28, 3: 26, 4: 24 };
+      const aligns = { 1: AlignmentType.CENTER };
+      return new Paragraph({
+        children: [new TextRun({ text, bold: true, size: sizes[level], font: FONT })],
+        alignment: aligns[level] || AlignmentType.LEFT,
+        spacing: { before: level === 1 ? 200 : 280, after: level === 1 ? 280 : 160, line: LINE_SPACING }
+      });
+    }
+
+    const lines = lastDraft.split('\n');
+    const children = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const figMatch = line.match(/^\[\[FIG:([^\]]+)\]\]$/);
+
+      if (figMatch) {
+        const id = figMatch[1];
+        const fig = lastFigures[id];
+        if (fig) {
+          let captionText = '';
+          let j = i + 1;
+          while (j < lines.length && lines[j].trim() === '') j++;
+          if (j < lines.length && /^\*\*Figure\s+\d+\./i.test(lines[j].trim())) {
+            captionText = lines[j].trim();
+            i = j;
+          }
+
+          if (fig.type === 'placeholder') {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: `[IMAGE PLACEHOLDER — insert your image here]`, italics: true, color: 'b8862a', size: FONT_SIZE, font: FONT })],
+              alignment: AlignmentType.CENTER,
+              spacing: { before: 200, after: 80, line: LINE_SPACING }
+            }));
+            children.push(new Paragraph({
+              children: [new TextRun({ text: fig.specText || `(See figure caption)`, italics: true, size: FONT_SIZE - 2, font: FONT })],
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 120, line: LINE_SPACING }
+            }));
+          } else {
+            const pngDataUrl = fig.svgPngDataUrl || fig.dataUrl;
+            if (pngDataUrl) {
+              try {
+                const base64 = pngDataUrl.split(',')[1];
+                const binary = atob(base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let k = 0; k < binary.length; k++) bytes[k] = binary.charCodeAt(k);
+                children.push(new Paragraph({
+                  children: [new ImageRun({
+                    type: 'png',
+                    data: bytes,
+                    transformation: { width: 480, height: fig.type === 'prisma' ? 460 : (fig.type === 'flowchart' ? 400 : 320) }
+                  })],
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 200, after: 80 }
+                }));
+              } catch (e) {
+                children.push(new Paragraph({
+                  children: [new TextRun({ text: `[Figure ${id} embedding failed]`, italics: true, font: FONT })],
+                  alignment: AlignmentType.CENTER
+                }));
+              }
+            }
+          }
+          if (captionText) {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: captionText.replace(/\*\*/g, ''), bold: true, font: FONT, size: FONT_SIZE - 2 })],
+              alignment: AlignmentType.LEFT,
+              spacing: { after: 240, line: LINE_SPACING }
+            }));
+          }
+        }
+        i++;
+        continue;
+      }
+
+      if (/^####\s+/.test(line)) { children.push(mkHeading(line.slice(5), 4)); i++; continue; }
+      if (/^###\s+/.test(line)) { children.push(mkHeading(line.slice(4), 3)); i++; continue; }
+      if (/^##\s+/.test(line)) { children.push(mkHeading(line.slice(3), 2)); i++; continue; }
+      if (/^#\s+/.test(line)) { children.push(mkHeading(line.slice(2), 1)); i++; continue; }
+
+      if (line.includes('|') && i + 1 < lines.length && /^[\s\|:\-]+$/.test(lines[i+1])) {
+        const headers = parseTableRow(line);
+        i += 2;
+        const dataRows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+          dataRows.push(parseTableRow(lines[i]));
+          i++;
+        }
+        const headerRow = new TableRow({
+          tableHeader: true,
+          children: headers.map(h => new TableCell({
+            borders: cellBorders,
+            shading: { fill: 'D9E2F3', type: ShadingType.CLEAR },
+            margins: { top: 80, bottom: 80, left: 100, right: 100 },
+            children: [new Paragraph({
+              children: parseInlineToRuns(h, { bold: true, size: FONT_SIZE - 2 }),
+              alignment: AlignmentType.CENTER,
+              spacing: { line: 280 }
+            })]
+          }))
+        });
+        const bodyRows = dataRows.map(r => new TableRow({
+          children: r.map(c => new TableCell({
+            borders: cellBorders,
+            margins: { top: 80, bottom: 80, left: 100, right: 100 },
+            children: [new Paragraph({
+              children: parseInlineToRuns(c, { size: FONT_SIZE - 2 }),
+              alignment: AlignmentType.LEFT,
+              spacing: { line: 280 }
+            })]
+          }))
+        }));
+        children.push(new Table({
+          width: { size: 9000, type: WidthType.DXA },
+          rows: [headerRow, ...bodyRows]
+        }));
+        children.push(new Paragraph({ children: [new TextRun('')], spacing: { after: 200, line: LINE_SPACING } }));
+        continue;
+      }
+
+      if (line.trim() === '') {
+        // Skip blank lines entirely — paragraph spacing handles separation.
+        // Adding empty paragraphs creates extra full double-spaced gaps.
+        i++;
+        continue;
+      }
+
+      if (/^\*\*Table\s+\d+\./i.test(line.trim()) || /^\*\*Figure\s+\d+\./i.test(line.trim())) {
+        children.push(new Paragraph({
+          children: [new TextRun({ text: line.replace(/\*\*/g, '').trim(), bold: true, font: FONT, size: FONT_SIZE - 2 })],
+          alignment: AlignmentType.LEFT,
+          spacing: { before: 200, after: 120, line: LINE_SPACING }
+        }));
+        i++;
+        continue;
+      }
+
+      children.push(mkPara(line));
+      i++;
+    }
+
+    const doc = new Document({
+      creator: 'Manuscriptum',
+      title: document.getElementById('title').value.trim() || 'Manuscript draft',
+      styles: { default: { document: { run: { font: FONT, size: FONT_SIZE } } } },
+      sections: [{
+        properties: { page: { margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } } },
+        children
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
+    const safeTitle = (document.getElementById('title').value.trim() || 'manuscript')
+      .replace(/[^a-z0-9]+/gi, '_').slice(0, 60);
+    saveAs(blob, `${safeTitle}_draft.docx`);
+    logStatus('✓ Word document downloaded (Times New Roman 12 pt · double-spaced · justified)', 'success');
+  } catch (e) {
+    console.error(e);
+    logStatus(`✗ DOCX generation failed: ${e.message}`, 'error');
+  }
+}
+
+function parseInlineToRuns(line, baseOpts = {}) {
+  const { TextRun } = docx;
+  const runs = [];
+  const baseSize = baseOpts.size || 24;
+  const baseBold = baseOpts.bold || false;
+  // Strip verification badges from text content
+  const cleaned = line.replace(/\s*✓VERIFIED/g, '').replace(/\s*⚠PARTIAL/g, '').replace(/\s*✗UNVERIFIED/g, '');
+  const tokens = cleaned.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean);
+  for (const t of tokens) {
+    if (t.startsWith('***') && t.endsWith('***')) {
+      runs.push(new TextRun({ text: t.slice(3, -3), bold: true, italics: true, font: 'Times New Roman', size: baseSize }));
+    } else if (t.startsWith('**') && t.endsWith('**')) {
+      runs.push(new TextRun({ text: t.slice(2, -2), bold: true, font: 'Times New Roman', size: baseSize }));
+    } else if (t.startsWith('*') && t.endsWith('*')) {
+      runs.push(new TextRun({ text: t.slice(1, -1), italics: true, font: 'Times New Roman', size: baseSize }));
+    } else {
+      runs.push(new TextRun({ text: t, bold: baseBold, font: 'Times New Roman', size: baseSize }));
+    }
+  }
+  return runs.length ? runs : [new TextRun({ text: cleaned, font: 'Times New Roman', size: baseSize, bold: baseBold })];
+}
+
+// ============================================================
+// MODEL DROPDOWN PERSISTENCE
+// ============================================================
+const draftModelSel = document.getElementById('draftModel');
+const verifyModelSel = document.getElementById('verifyModel');
+const savedDraftModel = localStorage.getItem('manuscriptum_draft_model');
+const savedVerifyModel = localStorage.getItem('manuscriptum_verify_model');
+if (savedDraftModel) {
+  const opt = [...draftModelSel.options].find(o => o.value === savedDraftModel);
+  if (opt) draftModelSel.value = savedDraftModel;
+}
+if (savedVerifyModel) {
+  const opt = [...verifyModelSel.options].find(o => o.value === savedVerifyModel);
+  if (opt) verifyModelSel.value = savedVerifyModel;
+}
+draftModelSel.addEventListener('change', () => localStorage.setItem('manuscriptum_draft_model', draftModelSel.value));
+verifyModelSel.addEventListener('change', () => localStorage.setItem('manuscriptum_verify_model', verifyModelSel.value));
+
+// Library load status — show in status panel after libs settle
+window.addEventListener('libsReady', (e) => {
+  const s = e.detail;
+  const failures = Object.entries(s).filter(([,v]) => !v).map(([k]) => k);
+  if (failures.length > 0) {
+    logStatus(`⚠ Libraries failed to load: ${failures.join(', ')}. Downloads may not work — use "Download .txt" as fallback.`, 'error');
+  }
+});
+// After 3 seconds, check libs regardless
+setTimeout(() => {
+  if (typeof docx === 'undefined') {
+    logStatus('⚠ docx library not yet available. If "Download .docx" fails, click "Download .txt" instead.', 'warn');
+  }
+}, 3000);
+
+// ============================================================
+// PROJECT REGISTER — permanent log of manuscript orders.
+// Each entry is registered (saved) as a permanent record.
+// The form is just an input — submitting creates a new entry without overwriting old ones.
+// ============================================================
+const PROJECTS_KEY = 'manuscriptum_projects_v2';
+
+// Form fields that get captured into a new register entry
+const FORM_FIELDS = [
+  'clientName', 'deadline', 'status', 'projectNotes',
+  'totalCost', 'advancePaid', 'paymentStatus',
+  'manuscriptType', 'department', 'tableCount',
+  'targetLength', 'minReferences', 'recencyWindow',
+  'title', 'description', 'customInstructions', 'journalName'
+];
+const FORM_CHECKBOXES = [
+  'figFlowchart', 'figPrisma', 'figDataChart', 'figPlaceholder',
+  'useGrounding', 'useVerification', 'preferPubMed', 'preferRecent'
+];
+
+function loadProjects() {
+  try {
+    const raw = localStorage.getItem(PROJECTS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+function saveProjects(projects) {
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  scheduleAutoBackup();
+}
+
+// ============================================================
+// AUTO-BACKUP — debounced JSON download on data changes
+// ============================================================
+const AUTO_BACKUP_KEY = 'manuscriptum_auto_backup_enabled';
+const LAST_BACKUP_KEY = 'manuscriptum_last_backup_ts';
+let autoBackupTimer = null;
+
+function isAutoBackupEnabled() {
+  return localStorage.getItem(AUTO_BACKUP_KEY) === '1';
+}
+
+function scheduleAutoBackup() {
+  if (!isAutoBackupEnabled()) return;
+  // Debounce: wait 4 seconds after the LAST change before downloading
+  // (so rapid edits don't spam your Downloads folder)
+  clearTimeout(autoBackupTimer);
+  autoBackupTimer = setTimeout(() => {
+    performAutoBackup();
+  }, 4000);
+}
+
+function performAutoBackup() {
+  try {
+    const projects = loadProjects();
+    if (Object.keys(projects).length === 0) return; // Nothing to back up
+
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '');
+    const filename = `manuscriptum_register_${dateStr}_${timeStr}.json`;
+
+    const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    localStorage.setItem(LAST_BACKUP_KEY, now.toISOString());
+    // Quiet log (don't flood the status panel)
+    if (typeof logStatus === 'function') {
+      logStatus(`💾 Auto-backup saved: ${filename}`, 'success');
+    }
+    updateBackupHint();
+  } catch (e) {
+    console.error('Auto-backup failed:', e);
+    if (typeof logStatus === 'function') {
+      logStatus(`✗ Auto-backup failed: ${e.message}`, 'error');
+    }
+  }
+}
+
+function updateBackupHint() {
+  const hint = document.getElementById('backupHint');
+  if (!hint) return;
+  const enabled = isAutoBackupEnabled();
+  const lastTs = localStorage.getItem(LAST_BACKUP_KEY);
+  let html = '📁 Tip: install Google Drive Desktop and set it to sync your Downloads folder — then auto-backups land in your Google Drive automatically.';
+  if (enabled) {
+    if (lastTs) {
+      const last = new Date(lastTs);
+      const ago = Math.round((Date.now() - last.getTime()) / 60000);
+      html = `📁 Auto-backup is <b style="color:var(--good);">ON</b>. Last backup: ${ago < 60 ? ago + ' min ago' : last.toLocaleString('en-GB')}. Files are saved to your browser's Downloads folder. Tip: install Google Drive Desktop to auto-sync.`;
+    } else {
+      html = `📁 Auto-backup is <b style="color:var(--good);">ON</b>. A backup will be created in your Downloads folder after each change. Tip: install Google Drive Desktop to auto-sync.`;
+    }
+  } else {
+    html = `📁 Auto-backup is OFF. Enable the checkbox to automatically save a JSON backup to your Downloads folder after every change. Tip: pair this with Google Drive Desktop for cloud sync.`;
+  }
+  hint.innerHTML = html;
+}
+function generateProjectId() {
+  return 'entry_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+function readFormSnapshot() {
+  const data = {};
+  FORM_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+  FORM_CHECKBOXES.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.checked;
+  });
+  data.draftModel = document.getElementById('draftModel').value;
+  data.verifyModel = document.getElementById('verifyModel').value;
+  if (typeof lastDraft !== 'undefined' && lastDraft) data.lastDraft = lastDraft;
+  return data;
+}
+
+function buildEntryName(data) {
+  const client = (data.clientName || '').trim();
+  const title = (data.title || '').trim();
+  if (client && title) return `${client} — ${title.slice(0, 50)}`;
+  if (title) return title.slice(0, 60);
+  if (client) return client;
+  return 'Untitled entry ' + new Date().toLocaleDateString('en-GB');
+}
+
+function registerNewEntry() {
+  const data = readFormSnapshot();
+  // Require at least a client name OR a title to register
+  if (!data.clientName && !data.title) {
+    logStatus('✗ Cannot register empty entry — please fill at least a client name or a title.', 'error');
+    return;
+  }
+  const id = generateProjectId();
+  const now = Date.now();
+  data.id = id;
+  data.createdAt = now;
+  data.updatedAt = now;
+  data.name = buildEntryName(data);
+
+  // Initialize payment history
+  data.payments = [];
+  const advance = parseFloat(data.advancePaid || 0);
+  if (advance > 0) {
+    data.payments.push({
+      id: 'pay_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+      amount: advance,
+      date: new Date().toISOString().slice(0, 10),
+      method: 'Advance at registration',
+      note: '',
+      timestamp: now
+    });
+  }
+
+  const projects = loadProjects();
+  projects[id] = data;
+  saveProjects(projects);
+  renderRegister();
+  document.getElementById('registerView').style.display = 'block';
+  document.getElementById('toggleRegisterBtn').textContent = '▴ Hide saved entries';
+  logStatus(`✓ Registered new entry: ${data.name}`, 'success');
+}
+
+function resetForm() {
+  if (!confirm('Reset all form fields to blank? Saved register entries will NOT be affected.')) return;
+  FORM_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.tagName === 'SELECT') {
+      if (id === 'status') el.selectedIndex = 1; // "Confirmed"
+      else if (id === 'paymentStatus') el.selectedIndex = 0; // "Unpaid"
+      else if (id === 'tableCount') el.value = '2';
+      else if (id === 'targetLength') el.value = 'auto';
+      else if (id === 'minReferences') el.value = 'auto';
+      else if (id === 'recencyWindow') el.value = '5';
+      else el.selectedIndex = 0;
+    } else el.value = '';
+  });
+  document.getElementById('figFlowchart').checked = false;
+  document.getElementById('figPrisma').checked = false;
+  document.getElementById('figDataChart').checked = false;
+  document.getElementById('figPlaceholder').checked = true;
+  document.getElementById('useGrounding').checked = true;
+  document.getElementById('useVerification').checked = true;
+  document.getElementById('preferPubMed').checked = true;
+  document.getElementById('preferRecent').checked = true;
+  if (typeof lastDraft !== 'undefined') lastDraft = '';
+  document.getElementById('outputSection').classList.remove('active');
+  document.getElementById('outputContent').innerHTML = '';
+  updatePendingDisplay();
+  validateForm();
+  logStatus('✓ Form reset. Register entries preserved.', 'success');
+}
+
+// Auto-calculate pending from total - advance in the form
+function updatePendingDisplay() {
+  const total = parseFloat(document.getElementById('totalCost').value) || 0;
+  const advance = parseFloat(document.getElementById('advancePaid').value) || 0;
+  const pending = Math.max(0, total - advance);
+  document.getElementById('pendingAmount').value = pending > 0 ? pending.toFixed(2) : '0';
+}
+
+function toggleRegisterView() {
+  const v = document.getElementById('registerView');
+  const btn = document.getElementById('toggleRegisterBtn');
+  if (v.style.display === 'none') {
+    v.style.display = 'block';
+    btn.textContent = '▴ Hide saved entries';
+    renderRegister();
+  } else {
+    v.style.display = 'none';
+    btn.textContent = '▾ Show saved entries';
+  }
+}
+
+function statusPillClass(status) {
+  const s = (status || '').toLowerCase();
+  if (['accepted', 'submitted', 'closed'].some(k => s.includes(k))) return 'done';
+  if (s.includes('hold')) return 'hold';
+  if (s.includes('rejected')) return 'dead';
+  if (['drafting', 'revisions', 'under review'].some(k => s.includes(k))) return 'draft';
+  return '';
+}
+
+function renderRegister() {
+  const projects = loadProjects();
+  const entries = Object.values(projects).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const filter = (document.getElementById('registerFilter')?.value || '').toLowerCase().trim();
+  const filtered = filter
+    ? entries.filter(e => JSON.stringify(e).toLowerCase().includes(filter))
+    : entries;
+
+  // Calculate aggregates across all entries (not just filtered, to show overall business state)
+  let sumBilled = 0, sumReceived = 0;
+  for (const e of entries) {
+    sumBilled += parseFloat(e.totalCost) || 0;
+    sumReceived += getTotalPaidForEntry(e);
+  }
+  const sumPending = Math.max(0, sumBilled - sumReceived);
+
+  document.getElementById('entryCount').textContent = entries.length;
+  document.getElementById('sumBilled').textContent = sumBilled.toLocaleString('en-IN', {maximumFractionDigits: 0});
+  document.getElementById('sumReceived').textContent = sumReceived.toLocaleString('en-IN', {maximumFractionDigits: 0});
+  document.getElementById('sumPending').textContent = sumPending.toLocaleString('en-IN', {maximumFractionDigits: 0});
+
+  const tbl = document.getElementById('registerTable');
+
+  if (filtered.length === 0) {
+    tbl.innerHTML = `<div class="empty-register">${entries.length === 0 ? 'No entries yet. Fill the form above and click "Register new entry".' : 'No entries match your filter.'}</div>`;
+    return;
+  }
+
+  let html = `<div class="register-row header">
+    <div>Client</div>
+    <div>Title</div>
+    <div>Deadline</div>
+    <div>Status</div>
+    <div>Payment</div>
+    <div>Pending</div>
+    <div>Actions</div>
+  </div>`;
+
+  for (const e of filtered) {
+    const pill = statusPillClass(e.status);
+    const dateBadge = e.updatedAt ? new Date(e.updatedAt).toLocaleDateString('en-GB') : '—';
+    const total = parseFloat(e.totalCost) || 0;
+    const paid = getTotalPaidForEntry(e);
+    const pending = Math.max(0, total - paid);
+    const paidLabel = total > 0
+      ? `<span class="paid">₹${paid.toLocaleString('en-IN', {maximumFractionDigits: 0})}</span> / <span class="total">₹${total.toLocaleString('en-IN', {maximumFractionDigits: 0})}</span>`
+      : '—';
+    const pendingLabel = pending > 0
+      ? `<span class="pending">₹${pending.toLocaleString('en-IN', {maximumFractionDigits: 0})}</span>`
+      : (total > 0 ? '<span class="paid">✓ settled</span>' : '—');
+
+    html += `<div class="register-row">
+      <div class="truncate" title="${escapeHtml(e.clientName || '—')}">${escapeHtml(e.clientName || '—')}</div>
+      <div class="truncate" title="${escapeHtml(e.title || '—')}">${escapeHtml(e.title || '—')}</div>
+      <div class="truncate">${escapeHtml(e.deadline || '—')}</div>
+      <div><span class="status-pill ${pill}">${escapeHtml(e.status || '—')}</span><br><span style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;">saved ${dateBadge}</span></div>
+      <div class="money">${paidLabel}<br><span style="font-size:10px;color:var(--muted);">${escapeHtml(e.paymentStatus || '—')}</span></div>
+      <div class="money">${pendingLabel}</div>
+      <div class="col-actions">
+        <button class="mini-btn" onclick="openPaymentModal('${e.id}')" title="Record a payment / view payment history">₹</button>
+        ${e.paymentStatus === 'Fully paid' ? `<button class="mini-btn" onclick="downloadReceiptForEntry('${e.id}')" title="Re-download payment receipt image" style="color:var(--good);border-color:var(--good);">📄</button>` : ''}
+        <button class="mini-btn" onclick="loadEntryToForm('${e.id}')" title="Load into form">Load</button>
+        <button class="mini-btn" onclick="viewEntry('${e.id}')" title="View details">View</button>
+        <button class="mini-btn" onclick="downloadEntryDraft('${e.id}')" title="Download draft">.txt</button>
+        <button class="mini-btn danger" onclick="deleteEntry('${e.id}')" title="Delete">×</button>
+      </div>
+    </div>`;
+  }
+  tbl.innerHTML = html;
+}
+
+// Helper: sum of all payments in the payment history for an entry
+function getTotalPaidForEntry(entry) {
+  if (!entry.payments || !Array.isArray(entry.payments)) {
+    // Legacy entries — use advancePaid as the only known payment
+    return parseFloat(entry.advancePaid) || 0;
+  }
+  return entry.payments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+}
+
+function loadEntryToForm(id) {
+  const projects = loadProjects();
+  const e = projects[id];
+  if (!e) { logStatus('Entry not found', 'error'); return; }
+  if (!confirm(`Load "${e.name}" into the form? Any current unsaved form contents will be replaced. (The saved entry stays untouched.)`)) return;
+  // Apply to form
+  FORM_FIELDS.forEach(f => {
+    const el = document.getElementById(f);
+    if (el && e[f] !== undefined) el.value = e[f];
+  });
+  FORM_CHECKBOXES.forEach(f => {
+    const el = document.getElementById(f);
+    if (el && e[f] !== undefined) el.checked = e[f];
+  });
+  if (e.draftModel) {
+    const sel = document.getElementById('draftModel');
+    const opt = [...sel.options].find(o => o.value === e.draftModel);
+    if (opt) sel.value = e.draftModel;
+  }
+  if (e.verifyModel) {
+    const sel = document.getElementById('verifyModel');
+    const opt = [...sel.options].find(o => o.value === e.verifyModel);
+    if (opt) sel.value = e.verifyModel;
+  }
+  if (e.lastDraft) {
+    lastDraft = e.lastDraft;
+    renderOutput(e.lastDraft);
+    document.getElementById('outputSection').classList.add('active');
+  } else {
+    if (typeof lastDraft !== 'undefined') lastDraft = '';
+    document.getElementById('outputSection').classList.remove('active');
+    document.getElementById('outputContent').innerHTML = '';
+  }
+  validateForm();
+  updatePendingDisplay();
+  logStatus(`✓ Loaded "${e.name}" into form. Edits here will NOT overwrite the saved entry — use "Register new entry" again to save changes as a new record.`, 'success');
+  document.getElementById('projectTrackerSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+function viewEntry(id) {
+  const projects = loadProjects();
+  const e = projects[id];
+  if (!e) return;
+  const lines = [];
+  lines.push(`=== ${e.name} ===`);
+  lines.push(`ID: ${e.id}`);
+  lines.push(`Created: ${new Date(e.createdAt).toLocaleString('en-GB')}`);
+  lines.push(`Last saved: ${new Date(e.updatedAt).toLocaleString('en-GB')}`);
+  lines.push('');
+  lines.push(`Client: ${e.clientName || '—'}`);
+  lines.push(`Deadline: ${e.deadline || '—'}`);
+  lines.push(`Status: ${e.status || '—'}`);
+  lines.push(`Notes: ${e.projectNotes || '—'}`);
+  lines.push('');
+  lines.push(`Manuscript type: ${e.manuscriptType || '—'}`);
+  lines.push(`Department: ${e.department || '—'}`);
+  lines.push(`Title: ${e.title || '—'}`);
+  lines.push(`Description: ${e.description || '—'}`);
+  lines.push(`Journal: ${e.journalName || '—'}`);
+  lines.push('');
+  lines.push(`Draft model: ${e.draftModel || '—'}`);
+  lines.push(`Verify model: ${e.verifyModel || '—'}`);
+  lines.push(`Tables: ${e.tableCount || '—'}`);
+  lines.push(`Draft saved: ${e.lastDraft ? 'YES (' + e.lastDraft.length + ' chars)' : 'no'}`);
+  alert(lines.join('\n'));
+}
+
+function downloadEntryDraft(id) {
+  const projects = loadProjects();
+  const e = projects[id];
+  if (!e) { logStatus('Entry not found', 'error'); return; }
+  if (!e.lastDraft) { logStatus(`✗ No draft saved for "${e.name}". Open the entry first to generate.`, 'error'); return; }
+  const cleanText = e.lastDraft.replace(/\[\[FIG:[^\]]+\]\]/g, '[FIGURE PLACEHOLDER]');
+  const blob = new Blob([cleanText], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safe = (e.name || 'entry').replace(/[^a-z0-9]+/gi, '_').slice(0, 60);
+  a.download = `${safe}_draft.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  logStatus(`✓ Downloaded draft for "${e.name}"`, 'success');
+}
+
+// ============================================================
+// PAYMENT MODAL — record / view payments per entry
+// ============================================================
+let currentPaymentEntryId = null;
+
+function openPaymentModal(entryId) {
+  const projects = loadProjects();
+  const entry = projects[entryId];
+  if (!entry) { logStatus('Entry not found', 'error'); return; }
+  currentPaymentEntryId = entryId;
+  // Migrate legacy: if no payments array but advancePaid > 0, seed it
+  if (!entry.payments || !Array.isArray(entry.payments)) {
+    const adv = parseFloat(entry.advancePaid) || 0;
+    entry.payments = adv > 0 ? [{
+      id: 'pay_legacy_' + Date.now().toString(36),
+      amount: adv,
+      date: new Date(entry.createdAt || Date.now()).toISOString().slice(0, 10),
+      method: 'Advance (legacy)',
+      note: 'Imported from advance-paid field',
+      timestamp: entry.createdAt || Date.now()
+    }] : [];
+    projects[entryId] = entry;
+    saveProjects(projects);
+  }
+  renderPaymentModal(entry);
+  document.getElementById('paymentModal').style.display = 'flex';
+}
+
+function closePaymentModal() {
+  document.getElementById('paymentModal').style.display = 'none';
+  currentPaymentEntryId = null;
+}
+
+function renderPaymentModal(entry) {
+  document.getElementById('paymentModalTitle').textContent = `Payments — ${entry.name}`;
+  const total = parseFloat(entry.totalCost) || 0;
+  const paid = getTotalPaidForEntry(entry);
+  const pending = Math.max(0, total - paid);
+  const settled = total > 0 && pending === 0;
+
+  let body = `<div class="payment-summary">
+    <div class="row"><span>Client:</span><b>${escapeHtml(entry.clientName || '—')}</b></div>
+    <div class="row"><span>Title:</span><span>${escapeHtml((entry.title || '—').slice(0, 60))}</span></div>
+    <div class="row"><span>Total cost:</span><b>₹${total.toLocaleString('en-IN', {maximumFractionDigits: 2})}</b></div>
+    <div class="row paid"><span>Total paid:</span><b>₹${paid.toLocaleString('en-IN', {maximumFractionDigits: 2})}</b></div>
+    <div class="row pending"><span>Pending:</span><b>${settled ? '₹0 — settled ✓' : '₹' + pending.toLocaleString('en-IN', {maximumFractionDigits: 2})}</b></div>
+    <div class="row"><span>Status:</span><b>${escapeHtml(entry.paymentStatus || '—')}</b></div>
+  </div>`;
+
+  // Add-payment form
+  body += `<div style="margin-top: 18px;">
+    <label style="display:block; margin-bottom: 8px;">Record a new payment</label>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <input type="number" id="payAmount" placeholder="Amount (₹)" min="0" step="any" style="font-family: 'JetBrains Mono', monospace;" />
+      <input type="date" id="payDate" value="${new Date().toISOString().slice(0, 10)}" />
+      <input type="text" id="payMethod" placeholder="Method (UPI / cash / bank)" />
+      <input type="text" id="payNote" placeholder="Note (optional)" />
+    </div>
+    <div style="display: flex; gap: 8px; margin-top: 12px;">
+      <button class="btn-secondary primary" type="button" onclick="addPayment()">+ Add payment</button>
+      ${pending > 0 ? `<button class="btn-secondary" type="button" onclick="markPaidInFull(${pending})">Mark balance ₹${pending.toLocaleString('en-IN', {maximumFractionDigits: 2})} as paid</button>` : ''}
+    </div>
+  </div>`;
+
+  // Payment history log
+  body += `<div class="payment-history">
+    <h4>Payment history (${entry.payments.length})</h4>`;
+  if (entry.payments.length === 0) {
+    body += `<div style="font-family: 'Fraunces', serif; font-style: italic; color: var(--muted); font-size: 13px;">No payments recorded yet.</div>`;
+  } else {
+    const sorted = [...entry.payments].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    for (const p of sorted) {
+      body += `<div class="payment-log-row">
+        <span class="date">${escapeHtml(p.date || '—')}</span>
+        <span><b>${escapeHtml(p.method || '—')}</b>${p.note ? ' · ' + escapeHtml(p.note) : ''}</span>
+        <span class="amount">+₹${(parseFloat(p.amount) || 0).toLocaleString('en-IN', {maximumFractionDigits: 2})}</span>
+        <button onclick="deletePayment('${p.id}')" title="Delete this payment record">×</button>
+      </div>`;
+    }
+  }
+  body += `</div>`;
+
+  document.getElementById('paymentModalBody').innerHTML = body;
+}
+
+function addPayment() {
+  if (!currentPaymentEntryId) return;
+  const amount = parseFloat(document.getElementById('payAmount').value);
+  if (!amount || amount <= 0) {
+    alert('Please enter a valid payment amount.');
+    return;
+  }
+  const date = document.getElementById('payDate').value || new Date().toISOString().slice(0, 10);
+  const method = document.getElementById('payMethod').value.trim();
+  const note = document.getElementById('payNote').value.trim();
+  const projects = loadProjects();
+  const entry = projects[currentPaymentEntryId];
+  if (!entry) return;
+  if (!entry.payments) entry.payments = [];
+  const previousStatus = entry.paymentStatus;
+  const now = Date.now();
+  entry.payments.push({
+    id: 'pay_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+    amount: amount,
+    date: date,
+    method: method || 'Unspecified',
+    note: note,
+    timestamp: now
+  });
+  // Auto-update payment status based on new total
+  const total = parseFloat(entry.totalCost) || 0;
+  const totalPaid = entry.payments.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+  if (total > 0) {
+    if (totalPaid >= total) entry.paymentStatus = 'Fully paid';
+    else if (totalPaid > 0) entry.paymentStatus = 'Partially paid';
+  }
+  entry.updatedAt = now;
+
+  // Assign receipt number if newly settled
+  const wasFullyPaid = previousStatus === 'Fully paid';
+  const isNowFullyPaid = entry.paymentStatus === 'Fully paid';
+  if (isNowFullyPaid && !wasFullyPaid) {
+    if (!entry.receiptNo) {
+      entry.receiptNo = generateReceiptNumber();
+      entry.receiptDate = new Date().toISOString();
+    }
+  }
+
+  projects[currentPaymentEntryId] = entry;
+  saveProjects(projects);
+  renderPaymentModal(entry);
+  renderRegister();
+  logStatus(`✓ Recorded payment of ₹${amount.toLocaleString('en-IN')} for ${entry.name}`, 'success');
+
+  // Trigger receipt download if just became Fully paid
+  if (isNowFullyPaid && !wasFullyPaid) {
+    logStatus(`✓ Payment fully settled — generating receipt image...`, 'success');
+    setTimeout(() => downloadReceiptImage(entry), 300);
+  }
+}
+
+function markPaidInFull(pendingAmount) {
+  if (!currentPaymentEntryId || !pendingAmount || pendingAmount <= 0) return;
+  if (!confirm(`Mark the entire pending balance of ₹${pendingAmount.toLocaleString('en-IN', {maximumFractionDigits: 2})} as paid today?`)) return;
+  document.getElementById('payAmount').value = pendingAmount;
+  document.getElementById('payDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('payMethod').value = document.getElementById('payMethod').value || 'Final settlement';
+  addPayment();
+}
+
+function deletePayment(paymentId) {
+  if (!currentPaymentEntryId) return;
+  if (!confirm('Delete this payment record? This cannot be undone.')) return;
+  const projects = loadProjects();
+  const entry = projects[currentPaymentEntryId];
+  if (!entry || !entry.payments) return;
+  entry.payments = entry.payments.filter(p => p.id !== paymentId);
+  // Re-evaluate payment status
+  const total = parseFloat(entry.totalCost) || 0;
+  const totalPaid = entry.payments.reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+  if (total > 0) {
+    if (totalPaid >= total) entry.paymentStatus = 'Fully paid';
+    else if (totalPaid > 0) entry.paymentStatus = 'Partially paid';
+    else entry.paymentStatus = 'Unpaid';
+  }
+  entry.updatedAt = Date.now();
+  projects[currentPaymentEntryId] = entry;
+  saveProjects(projects);
+  renderPaymentModal(entry);
+  renderRegister();
+  logStatus('✓ Payment record deleted', 'success');
+}
+
+// Close modal on outside click
+document.addEventListener('click', (e) => {
+  const overlay = document.getElementById('paymentModal');
+  if (overlay && e.target === overlay) closePaymentModal();
+});
+
+// ============================================================
+// PAYMENT RECEIPT IMAGE — auto-download when "Fully paid"
+// ============================================================
+const BUSINESS_NAME_KEY = 'manuscriptum_business_name';
+const RECEIPT_COUNTER_KEY = 'manuscriptum_receipt_counter';
+
+function getBusinessName() {
+  // One-time migration: set MEDDENT as default for existing installs that may have
+  // an older "Manuscriptum Services" name or empty value.
+  if (!localStorage.getItem('manuscriptum_business_name_migrated_v1')) {
+    localStorage.setItem(BUSINESS_NAME_KEY, 'MEDDENT WRITING SOLUTIONS');
+    localStorage.setItem('manuscriptum_business_name_migrated_v1', '1');
+  }
+  let name = localStorage.getItem(BUSINESS_NAME_KEY);
+  if (!name) {
+    name = 'MEDDENT WRITING SOLUTIONS';
+    localStorage.setItem(BUSINESS_NAME_KEY, name);
+  }
+  return name;
+}
+
+function setBusinessName() {
+  const current = localStorage.getItem(BUSINESS_NAME_KEY) || '';
+  const newName = prompt('Edit the name that appears on your payment receipts:', current);
+  if (newName !== null && newName.trim()) {
+    localStorage.setItem(BUSINESS_NAME_KEY, newName.trim().slice(0, 80));
+    logStatus(`✓ Receipt business name updated to: ${newName.trim()}`, 'success');
+  }
+}
+
+function generateReceiptNumber() {
+  const year = new Date().getFullYear();
+  let counter = parseInt(localStorage.getItem(RECEIPT_COUNTER_KEY) || '0', 10);
+  counter++;
+  localStorage.setItem(RECEIPT_COUNTER_KEY, String(counter));
+  return `RCP-${year}-${String(counter).padStart(4, '0')}`;
+}
+
+function downloadReceiptImage(entry) {
+  try {
+    const businessName = getBusinessName();
+    const W = 800, H = 1100;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Paper background
+    ctx.fillStyle = '#fdfaf2';
+    ctx.fillRect(0, 0, W, H);
+
+    // Decorative top border (cream paper double rule)
+    ctx.fillStyle = '#0f1115';
+    ctx.fillRect(60, 60, W - 120, 3);
+    ctx.fillRect(60, 68, W - 120, 1);
+
+    // Business name (top)
+    ctx.fillStyle = '#0f1115';
+    ctx.font = 'bold 16px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(businessName.toUpperCase(), W / 2, 100);
+
+    // PAYMENT RECEIPT title
+    ctx.fillStyle = '#a8331c';
+    ctx.font = 'italic 56px "Fraunces", "Times New Roman", serif';
+    ctx.fillText('Payment Receipt', W / 2, 175);
+
+    // Underline
+    ctx.fillStyle = '#0f1115';
+    ctx.fillRect(W / 2 - 200, 195, 400, 2);
+
+    // Receipt metadata box
+    const total = parseFloat(entry.totalCost) || 0;
+    const totalPaid = (entry.payments || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
+    const receiptNo = entry.receiptNo || generateReceiptNumber();
+    if (!entry.receiptNo) {
+      entry.receiptNo = receiptNo;
+      entry.receiptDate = new Date().toISOString();
+    }
+    const settledDate = new Date(entry.receiptDate || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    // Receipt # and Date row
+    ctx.font = '13px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5a5247';
+    ctx.fillText('RECEIPT NO.', 90, 240);
+    ctx.fillText('DATE OF SETTLEMENT', W - 320, 240);
+    ctx.fillStyle = '#0f1115';
+    ctx.font = 'bold 18px "JetBrains Mono", monospace';
+    ctx.fillText(receiptNo, 90, 265);
+    ctx.fillText(settledDate, W - 320, 265);
+
+    // Divider
+    ctx.fillStyle = '#d4cdb8';
+    ctx.fillRect(90, 290, W - 180, 1);
+
+    // Client + Project details
+    ctx.font = '13px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#5a5247';
+    ctx.fillText('RECEIVED FROM', 90, 325);
+    ctx.fillStyle = '#0f1115';
+    ctx.font = '24px "Fraunces", serif';
+    drawWrappedText(ctx, entry.clientName || 'Client', 90, 355, W - 180, 28);
+
+    ctx.font = '13px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#5a5247';
+    ctx.fillText('FOR', 90, 410);
+    ctx.fillStyle = '#0f1115';
+    ctx.font = 'italic 18px "Fraunces", serif';
+    drawWrappedText(ctx, entry.title || 'Manuscript drafting service', 90, 438, W - 180, 24);
+
+    // Manuscript type / department (small)
+    let smallInfoY = 500;
+    if (entry.manuscriptType || entry.department) {
+      ctx.font = '13px "Inter Tight", sans-serif';
+      ctx.fillStyle = '#5a5247';
+      const meta = [entry.manuscriptType, entry.department].filter(Boolean).join(' · ');
+      ctx.fillText(meta, 90, smallInfoY);
+      smallInfoY += 30;
+    }
+
+    // Payment breakdown table
+    const tableY = smallInfoY + 20;
+    ctx.fillStyle = '#0f1115';
+    ctx.fillRect(90, tableY, W - 180, 2);
+    ctx.font = 'bold 12px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#5a5247';
+    ctx.fillText('DATE', 100, tableY + 22);
+    ctx.fillText('METHOD', 240, tableY + 22);
+    ctx.textAlign = 'right';
+    ctx.fillText('AMOUNT (₹)', W - 100, tableY + 22);
+    ctx.fillStyle = '#d4cdb8';
+    ctx.fillRect(90, tableY + 32, W - 180, 1);
+
+    // Payment rows
+    const payments = [...(entry.payments || [])].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    let rowY = tableY + 56;
+    ctx.font = '14px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#0f1115';
+    for (const p of payments) {
+      ctx.textAlign = 'left';
+      ctx.fillText(p.date || '—', 100, rowY);
+      const methodText = (p.method || '—').slice(0, 26);
+      ctx.fillText(methodText, 240, rowY);
+      ctx.textAlign = 'right';
+      ctx.fillText('₹ ' + (parseFloat(p.amount) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }), W - 100, rowY);
+      rowY += 28;
+    }
+
+    // Totals divider
+    ctx.fillStyle = '#0f1115';
+    ctx.fillRect(W / 2 + 50, rowY + 4, W / 2 - 140, 1);
+
+    // Total Paid line
+    rowY += 30;
+    ctx.font = 'bold 18px "JetBrains Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#5a5247';
+    ctx.fillText('TOTAL RECEIVED', W - 220, rowY);
+    ctx.fillStyle = '#0f1115';
+    ctx.fillText('₹ ' + totalPaid.toLocaleString('en-IN', { maximumFractionDigits: 2 }), W - 100, rowY);
+
+    // PAID IN FULL stamp
+    rowY += 80;
+    ctx.save();
+    ctx.translate(W / 2, rowY + 30);
+    ctx.rotate(-0.13);
+    ctx.strokeStyle = '#2d6a3e';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-160, -40, 320, 80);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-152, -32, 304, 64);
+    ctx.fillStyle = '#2d6a3e';
+    ctx.font = 'bold 36px "Fraunces", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PAID IN FULL', 0, 0);
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+
+    // Footer
+    const footY = H - 80;
+    ctx.fillStyle = '#d4cdb8';
+    ctx.fillRect(60, footY - 30, W - 120, 1);
+    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#5a5247';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Generated by Manuscriptum on ${new Date().toLocaleString('en-GB')}`, W / 2, footY);
+    ctx.fillStyle = '#a8331c';
+    ctx.font = 'italic 14px "Fraunces", serif';
+    ctx.fillText('Thank you for your business.', W / 2, footY + 24);
+
+    // Bottom double rule
+    ctx.fillStyle = '#0f1115';
+    ctx.fillRect(60, H - 35, W - 120, 1);
+    ctx.fillRect(60, H - 30, W - 120, 3);
+
+    // Download as PNG
+    canvas.toBlob((blob) => {
+      if (!blob) { logStatus('✗ Receipt image generation failed', 'error'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeClient = (entry.clientName || 'client').replace(/[^a-z0-9]+/gi, '_').slice(0, 40);
+      a.download = `Receipt_${receiptNo}_${safeClient}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      // Persist receipt metadata into entry
+      const projects = loadProjects();
+      if (projects[entry.id]) {
+        projects[entry.id].receiptNo = receiptNo;
+        projects[entry.id].receiptDate = entry.receiptDate;
+        saveProjects(projects);
+      }
+      logStatus(`✓ Receipt image saved: Receipt_${receiptNo}.png`, 'success');
+    }, 'image/png');
+  } catch (e) {
+    console.error(e);
+    logStatus(`✗ Receipt generation failed: ${e.message}`, 'error');
+  }
+}
+
+// Wrapped text helper for canvas
+function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+  if (!text) return;
+  const words = String(text).split(' ');
+  let line = '';
+  let lines = 0;
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    if (metrics.width > maxWidth && n > 0) {
+      ctx.fillText(line.trim(), x, y + lines * lineHeight);
+      line = words[n] + ' ';
+      lines++;
+      if (lines > 1) {
+        ctx.fillText(line.trim().slice(0, 60) + (line.length > 60 ? '...' : ''), x, y + lines * lineHeight);
+        return;
+      }
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line.trim(), x, y + lines * lineHeight);
+}
+
+// Manual receipt re-download (for the register table button)
+function downloadReceiptForEntry(entryId) {
+  const projects = loadProjects();
+  const entry = projects[entryId];
+  if (!entry) { logStatus('Entry not found', 'error'); return; }
+  if (entry.paymentStatus !== 'Fully paid') {
+    logStatus('Receipt only available for fully-paid entries', 'warn');
+    return;
+  }
+  downloadReceiptImage(entry);
+}
+
+function deleteEntry(id) {
+  const projects = loadProjects();
+  const e = projects[id];
+  if (!e) return;
+  if (!confirm(`Delete entry "${e.name}"? This cannot be undone.`)) return;
+  delete projects[id];
+  saveProjects(projects);
+  renderRegister();
+  logStatus(`✓ Deleted entry: ${e.name}`, 'success');
+}
+
+function exportProjects() {
+  const projects = loadProjects();
+  const count = Object.keys(projects).length;
+  if (count === 0) { logStatus('No entries to export', 'warn'); return; }
+  const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `manuscriptum_register_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  logStatus(`✓ Exported ${count} entries to JSON`, 'success');
+}
+
+function importProjects(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (typeof imported !== 'object' || !imported) throw new Error('Not a valid register file');
+      const existing = loadProjects();
+      let added = 0, merged = 0;
+      for (const [id, data] of Object.entries(imported)) {
+        if (existing[id]) merged++; else added++;
+        existing[id] = data;
+      }
+      saveProjects(existing);
+      renderRegister();
+      logStatus(`✓ Imported: ${added} new, ${merged} updated`, 'success');
+    } catch (err) {
+      logStatus(`✗ Import failed: ${err.message}`, 'error');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// Initial render
+renderRegister();
+
+// Auto-backup toggle initialization
+const autoBackupToggle = document.getElementById('autoBackupToggle');
+if (autoBackupToggle) {
+  autoBackupToggle.checked = isAutoBackupEnabled();
+  updateBackupHint();
+  autoBackupToggle.addEventListener('change', () => {
+    if (autoBackupToggle.checked) {
+      localStorage.setItem(AUTO_BACKUP_KEY, '1');
+      logStatus('✓ Auto-backup enabled. A JSON backup will save to your Downloads folder after each change.', 'success');
+      // Trigger an immediate backup so user sees it working
+      setTimeout(() => performAutoBackup(), 500);
+    } else {
+      localStorage.removeItem(AUTO_BACKUP_KEY);
+      logStatus('Auto-backup disabled. Use "Export all" anytime for a manual backup.', 'warn');
+    }
+    updateBackupHint();
+  });
+}
+
+validateForm();
+</script>
+
+</body>
+</html>
